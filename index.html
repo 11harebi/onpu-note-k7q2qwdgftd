@@ -43,14 +43,14 @@ button,input{font:inherit}
  <h1><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="18" fill="#ffd23f"/><g fill="#1d2342"><rect x="13" y="8" width="2.2" height="16"/><rect x="24.2" y="8" width="2.2" height="14"/><rect x="13" y="8" width="13.4" height="4.2"/><ellipse cx="11.2" cy="24.6" rx="4" ry="3" transform="rotate(-22 11.2 24.6)"/><ellipse cx="22.4" cy="22.6" rx="4" ry="3" transform="rotate(-22 22.4 22.6)"/></g></svg>おんぷノート</h1>
  <div class="files">
   <button class="btn" id="install" type="button" hidden>インストール</button>
-  <button class="btn" id="newTop" type="button">あたらしく</button>
-  <button class="btn" id="open" type="button">ひらく</button>
-  <button class="btn" id="save" type="button">ほぞん</button>
+  <button class="btn" id="newTop" type="button">新しく作る</button>
+  <button class="btn" id="open" type="button">開く</button>
+  <button class="btn" id="save" type="button">保存</button>
   <button class="btn" id="gear" type="button">おうちの方へ</button>
  </div>
  <div class="ctl">
- <button id="play" class="btn" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path id="playIc" d="M5 3l12 7-12 7z"/></svg><span id="playTx">きく</span></button>
- <label class="tempo" for="tempo"><span>ゆっくり</span><input id="tempo" type="range" min="40" max="200" step="2" value="100"><span>はやい</span><output id="bpm">100</output></label>
+ <button id="play" class="btn" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path id="playIc" d="M5 3l12 7-12 7z"/></svg><span id="playTx">再生</span></button>
+ <label class="tempo" for="tempo"><span>ゆっくり</span><input id="tempo" type="range" min="40" max="200" step="2" value="100"><span>速い</span><output id="bpm">100</output></label>
  <div class="seg" id="inst" role="group" aria-label="楽器">
   <button class="btn" type="button" data-inst="piano">ピアノ</button>
   <button class="btn" type="button" data-inst="box">オルゴール</button>
@@ -75,34 +75,34 @@ button,input{font:inherit}
 </style>
 <nav class="pal" aria-label="道具"><div>
  <div class="grp" role="group" aria-label="音符の長さ">
-  <button class="tb" type="button" data-dur="16" aria-label="ぜんおんぷ"><i data-ic="n16"></i>ぜん</button>
-  <button class="tb" type="button" data-dur="8" aria-label="2ぶおんぷ"><i data-ic="n8"></i>2ぶ</button>
-  <button class="tb" type="button" data-dur="4" aria-label="4ぶおんぷ"><i data-ic="n4"></i>4ぶ</button>
-  <button class="tb" type="button" data-dur="2" aria-label="8ぶおんぷ"><i data-ic="n2"></i>8ぶ</button>
-  <button class="tb" type="button" data-dur="1" aria-label="16ぶおんぷ"><i data-ic="n1"></i>16ぶ</button>
-  <button class="tb" type="button" id="dot" aria-label="ふてん"><i data-ic="dot"></i>ふてん</button>
+  <button class="tb" type="button" data-dur="16" aria-label="全音符"><i data-ic="n16"></i>全</button>
+  <button class="tb" type="button" data-dur="8" aria-label="2分音符"><i data-ic="n8"></i>2分</button>
+  <button class="tb" type="button" data-dur="4" aria-label="4分音符"><i data-ic="n4"></i>4分</button>
+  <button class="tb" type="button" data-dur="2" aria-label="8分音符"><i data-ic="n2"></i>8分</button>
+  <button class="tb" type="button" data-dur="1" aria-label="16分音符"><i data-ic="n1"></i>16分</button>
+  <button class="tb" type="button" id="dot" aria-label="付点"><i data-ic="dot"></i>付点</button>
  </div>
- <div class="grp"><button class="tb" type="button" id="rest" aria-label="休符を入れる"><i data-ic="rest"></i>やすみ</button><button class="tb" type="button" id="chord" aria-label="わおんモード"><i data-ic="chord"></i>わおん</button></div>
+ <div class="grp"><button class="tb" type="button" id="rest" aria-label="休符を入れる"><i data-ic="rest"></i>休符</button><button class="tb" type="button" id="chord" aria-label="和音モード"><i data-ic="chord"></i>和音</button></div>
  <div class="grp" role="group" aria-label="変化記号">
   <button class="tb" type="button" data-acc="1"><i data-ic="sharp"></i>シャープ</button>
   <button class="tb" type="button" data-acc="-1"><i data-ic="flat"></i>フラット</button>
   <button class="tb" type="button" data-acc="0"><i data-ic="natural"></i>ナチュラル</button>
  </div>
  <div class="grp" role="group" aria-label="直す">
-  <button class="tb" type="button" id="up"><i data-ic="up"></i>たかく</button>
-  <button class="tb" type="button" id="down"><i data-ic="down"></i>ひくく</button>
-  <button class="tb" type="button" id="left"><i data-ic="left"></i>まえ</button>
-  <button class="tb" type="button" id="right"><i data-ic="right"></i>つぎ</button>
-  <button class="tb" type="button" id="rng" aria-label="はんいを えらぶ"><i data-ic="range"></i>はんい</button>
-  <button class="tb" type="button" id="del"><i data-ic="del"></i>けす</button>
+  <button class="tb" type="button" id="up"><i data-ic="up"></i>高く</button>
+  <button class="tb" type="button" id="down"><i data-ic="down"></i>低く</button>
+  <button class="tb" type="button" id="left"><i data-ic="left"></i>前</button>
+  <button class="tb" type="button" id="right"><i data-ic="right"></i>次</button>
+  <button class="tb" type="button" id="rng" aria-label="範囲を選ぶ"><i data-ic="range"></i>範囲</button>
+  <button class="tb" type="button" id="del"><i data-ic="del"></i>消す</button>
  </div>
  <div class="grp">
-  <button class="tb" type="button" id="undo"><i data-ic="undo"></i>もどす</button>
-  <button class="tb" type="button" id="redo"><i data-ic="redo"></i>すすめる</button>
+  <button class="tb" type="button" id="undo"><i data-ic="undo"></i>戻す</button>
+  <button class="tb" type="button" id="redo"><i data-ic="redo"></i>やり直す</button>
  </div>
  <div class="grp">
   <button class="tb" type="button" id="names"><i data-ic="names"></i>ドレミ</button>
-  <button class="tb" type="button" id="color"><i data-ic="color"></i>いろ</button>
+  <button class="tb" type="button" id="color"><i data-ic="color"></i>色</button>
  </div>
 </div></nav>
 
@@ -195,16 +195,16 @@ body.rmode #score{cursor:crosshair}
 #fab:focus-visible{outline:3px solid var(--on);outline-offset:3px}
 </style>
 <section class="kb" id="kb" aria-label="鍵盤"><div>
- <div class="kbh"><b>けんばん</b>
-  <button class="btn" id="write" type="button" aria-pressed="true">かきこみ ON</button>
-  <button class="btn" id="midi" type="button" data-s="off"><i></i><span id="midiTx">MIDIキーボードをつなぐ</span></button>
-  <button class="btn" id="kbt" type="button">かくす</button>
+ <div class="kbh"><b>鍵盤</b>
+  <button class="btn" id="write" type="button" aria-pressed="true">書き込み ON</button>
+  <button class="btn" id="midi" type="button" data-s="off"><i></i><span id="midiTx">MIDIキーボードを接続</span></button>
+  <button class="btn" id="kbt" type="button">隠す</button>
  </div>
  <div class="keys" id="keys"><div class="kin" id="kin"></div></div>
 </div></section>
 <div id="toast" role="status" aria-live="polite"></div>
-<button id="fab" type="button" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path id="fabIc" d="M5 3l12 7-12 7z"/></svg><span id="fabTx">きく</span></button>
-<div id="rbar" hidden><span id="rbarN"></span><button class="btn del" id="rDel" type="button">けす</button><button class="btn" id="rRest" type="button">やすみにする</button><button class="btn" id="rOff" type="button">やめる</button></div>
+<button id="fab" type="button" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path id="fabIc" d="M5 3l12 7-12 7z"/></svg><span id="fabTx">再生</span></button>
+<div id="rbar" hidden><span id="rbarN"></span><button class="btn del" id="rDel" type="button">消す</button><button class="btn" id="rRest" type="button">休符にする</button><button class="btn" id="rOff" type="button">やめる</button></div>
 
 <style>
 dialog{border:0;border-radius:22px;padding:0;max-width:min(560px,calc(100% - 24px));width:100%;background:var(--paper);color:var(--ink);box-shadow:0 20px 60px rgb(0 0 40/.4)}
@@ -228,7 +228,7 @@ dialog::backdrop{background:rgb(10 16 50/.55)}
  <p>お子さんが使いやすいように、ここで細かい設定ができます。</p>
  <h3>調</h3>
  <select id="keySel" aria-label="調"></select>
- <p>調を変えると、♯・♭のついていない音符には新しい調の♯・♭がつきます（音符の場所はそのまま。「もどす」で元に戻せます）。</p>
+ <p>調を変えると、♯・♭のついていない音符には新しい調の♯・♭がつきます（音符の場所はそのまま。「戻す」で元に戻せます）。</p>
  <h3>拍子</h3>
  <div class="seg" id="beats" role="group" aria-label="拍子">
   <button class="btn" type="button" data-b="2">2/4</button><button class="btn" type="button" data-b="3">3/4</button><button class="btn" type="button" data-b="4">4/4</button>
@@ -236,9 +236,9 @@ dialog::backdrop{background:rgb(10 16 50/.55)}
  <h3>楽譜</h3>
  <label class="sw"><input type="checkbox" id="grand">左手（ヘ音記号）の段も使う</label>
  <h3>和音の入れ方</h3>
- <p>①五線の音符と同じ縦の位置をタップすると、その音符に音が重なります。②画面の鍵盤を複数の指で同時に押す、③MIDIキーボードで同時に弾く、でも和音になります。④「わおん」ボタンをオンにすると、鍵盤で弾いた音がすぐ前の音符に重なります（マウスで1音ずつ重ねたいとき用）。音符をタップすると選ばれ、選ばれた音符をもう一度タップすると消えます（和音の場合はその1音だけ。「けす」ボタンでも消せます）。</p>
+ <p>①五線の音符と同じ縦の位置をタップすると、その音符に音が重なります。②画面の鍵盤を複数の指で同時に押す、③MIDIキーボードで同時に弾く、でも和音になります。④「和音」ボタンをオンにすると、鍵盤で弾いた音がすぐ前の音符に重なります（マウスで1音ずつ重ねたいとき用）。音符をタップすると選ばれ、選ばれた音符をもう一度タップすると消えます（和音の場合はその1音だけ。「消す」ボタンでも消せます）。</p>
  <h3>まとめて選ぶ・消す</h3>
- <p>五線を横になぞると、その範囲の音符をまとめて選べます（「はんい」ボタンを押してからなぞる、または音符を2つタッチして選ぶこともできます）。下に出るバーの「けす」で削除、「やすみにする」で同じ長さの休符に置き換えます。休符にすると、後ろの音符が前に詰まらないので、右手と左手のずれを防げます。休符のところをタップすると、その位置に音符を書き込めます（後ろの音符はずれません）。選んだまま「たかく」「ひくく」を押すと、まとめて高さを変えられます。</p>
+ <p>五線を横になぞると、その範囲の音符をまとめて選べます（「範囲」ボタンを押してからなぞる、または音符を2つタッチして選ぶこともできます）。下に出るバーの「消す」で削除、「休符にする」で同じ長さの休符に置き換えます。休符にすると、後ろの音符が前に詰まらないので、右手と左手のずれを防げます。休符のところをタップすると、その位置に音符を書き込めます（後ろの音符はずれません）。選んだまま「高く」「低く」を押すと、まとめて高さを変えられます。</p>
  <h3>MIDIキーボード</h3>
  <p id="midiInfo">USBやBluetoothでつないだMIDIキーボードで音符を入力できます。Chrome または Edge で使ってください（Safari は MIDI 非対応です）。</p>
  <p id="midiBlk" hidden><b>この画面の中では、ブラウザの制限でMIDIキーボードが使えません。</b>このアプリのHTMLファイルをパソコンに保存し、Chrome か Edge で直接開くと使えます。</p>
@@ -246,13 +246,13 @@ dialog::backdrop{background:rgb(10 16 50/.55)}
  <label class="sw"><input type="checkbox" id="mon">MIDIキーボードを弾いたとき、アプリからも音を出す（電子ピアノの音と重なる場合はオフ）</label>
  <label class="sw"><input type="checkbox" id="flat">ハ長調・イ短調のとき、黒鍵は ♭（フラット）で書く（ほかの調では調に合わせます）</label>
  <h3>曲</h3>
- <div class="row"><button class="btn" type="button" id="new">新しくつくる</button><button class="btn" type="button" id="demo">お手本「きらきら星」を開く</button></div>
- <p>書いた曲はこのブラウザに自動で残ります。別の機器で使うときは「ほぞん」でMIDIファイルにしてください。</p>
+ <div class="row"><button class="btn" type="button" id="new">新しく作る</button><button class="btn" type="button" id="demo">お手本「きらきら星」を開く</button></div>
+ <p>書いた曲はこのブラウザに自動で残ります。別の機器で使うときは「保存」でMIDIファイルにしてください。</p>
  <h3>パソコンのキーボード操作</h3>
  <dl class="kl">
   <dt>C D E F G A B</dt><dd>ド〜シを入力（前の音に近い高さ）</dd>
   <dt>Shift + C〜B</dt><dd>すぐ前の音符に音を重ねる（和音）</dd>
-  <dt>W</dt><dd>わおんモードのオン・オフ</dd>
+  <dt>W</dt><dd>和音モードのオン・オフ</dd>
   <dt>1 2 4 8 6</dt><dd>全・2分・4分・8分・16分音符</dd>
   <dt>. ／ R</dt><dd>付点 ／ 休符を入れる</dd>
   <dt>↑ ↓</dt><dd>音の高さを変える（Shift で1オクターブ）</dd>
@@ -263,11 +263,11 @@ dialog::backdrop{background:rgb(10 16 50/.55)}
   <dt>Space</dt><dd>再生・停止</dd>
   <dt>⌘Z ／ Ctrl+Z</dt><dd>元に戻す（Shift でやり直し）</dd>
  </dl>
- <div class="foot"><button class="btn pri" value="close">とじる</button></div>
+ <div class="foot"><button class="btn pri" value="close">閉じる</button></div>
 </form></dialog>
 <dialog id="ask"><form method="dialog" class="dlg">
  <h2 id="askQ">新しく作る？</h2>
- <p id="askP">今の曲は消えるよ（「もどす」で元に戻せるよ）</p>
+ <p id="askP">今の曲は消えるよ（「戻す」で元に戻せるよ）</p>
  <div class="foot"><button class="btn" value="no">やめる</button><button class="btn pri" value="yes" id="askY">始める</button></div>
 </form></dialog>
 
@@ -612,7 +612,7 @@ function toggleDot(){
  if(ui.sel){const e=song.voices[ui.sel.v][ui.sel.i];if(e){pushHist();e.d=curDur();render();save();return}}
  syncPal();
 }
-function toggleChord(){ui.chord=!ui.chord;syncPal();ghost(null);toast(ui.chord?'わおんモード：けんばんの音が すぐ前の音符に 重なるよ':'わおんモードを おわったよ')}
+function toggleChord(){ui.chord=!ui.chord;syncPal();ghost(null);toast(ui.chord?'和音モード：鍵盤の音がすぐ前の音符に重なるよ':'和音モードを終わったよ')}
 function setKey(k,md){
  if(k===song.key&&md===song.mode)return;
  pushHist();
@@ -638,7 +638,7 @@ function rangeSpan(pa,va,pb,vb,exact){
 const rangeCount=r=>r?['R','L'].reduce((s,v)=>s+(r[v]?r[v][1]-r[v][0]+1:0),0):0;
 function exitRange(){ui.range=null;ui.anchor=null;ui.rend=null;if(ui.rmode){ui.rmode=false;svg.style.touchAction='';document.body.classList.remove('rmode')}}
 function toggleRange(){const on=!ui.rmode;exitRange();ui.sel=null;if(on){ui.rmode=true;svg.style.touchAction='none';document.body.classList.add('rmode');toast('五線をなぞると選べるよ。音符を2つタッチしても選べるよ')}render();ghost(null)}
-function delRange(){const r=ui.range;if(!r)return;const n=rangeCount(r);pushHist();for(const v of ['R','L'])if(r[v]){const[a,b]=r[v];song.voices[v].splice(a,b-a+1);ui.cur[v]=a}ui.sel=null;exitRange();poof();render();save();toast(n+'こ 消したよ（「もどす」で元に戻せるよ）')}
+function delRange(){const r=ui.range;if(!r)return;const n=rangeCount(r);pushHist();for(const v of ['R','L'])if(r[v]){const[a,b]=r[v];song.voices[v].splice(a,b-a+1);ui.cur[v]=a}ui.sel=null;exitRange();poof();render();save();toast(n+'個 消したよ（「戻す」で元に戻せるよ）')}
 function restRange(){const r=ui.range;if(!r)return;pushHist();for(const v of ['R','L'])if(r[v]){const[a,b]=r[v],vs=song.voices[v],d=vs.slice(a,b+1).reduce((s,e)=>s+e.d,0);vs.splice(a,b-a+1,{r:1,d});ui.cur[v]=a+1}ui.sel=null;exitRange();poof();render();save();toast('休符に したよ')}
 function extendRange(d){
  if(!ui.anchor){
@@ -655,7 +655,7 @@ function removeAt(v,i,obj){
  if(e.p&&obj&&e.p.length>1&&e.p.includes(obj)){e.p.splice(e.p.indexOf(obj),1);ui.cur[v]=i+1}else{song.voices[v].splice(i,1);ui.cur[v]=i}
  ui.sel=null;poof();render();save();
 }
-let tipped=false;function selTip(){if(!tipped){tipped=true;toast('選んだ音符を もう一度タッチすると 消えるよ')}}
+let tipped=false;function selTip(){if(!tipped){tipped=true;toast('選んだ音符をもう一度タッチすると消えるよ')}}
 function moveSel(d){
  const v=ui.voice,n=song.voices[v].length;
  if(ui.sel){const i=ui.sel.i+d;if(i<0){ui.sel=null;ui.cur[v]=0;render();return}if(i>=n){ui.sel=null;ui.cur[v]=n;render();return}select(v,i)}
@@ -841,7 +841,7 @@ function playStop(){
  $$('#score .on').forEach(el=>el.classList.remove('on'));for(const m of PL.keys)keyEl[m]&&keyEl[m].classList.remove('pl');
  PL=null;syncPlay();
 }
-function syncPlay(){const tx=PL?'とめる':'きく',ic=PL?'M4 4h12v12H4z':'M5 3l12 7-12 7z';$('#playTx').textContent=tx;$('#playIc').setAttribute('d',ic);$('#fabTx').textContent=tx;$('#fabIc').setAttribute('d',ic);$('#fab').setAttribute('aria-label',tx)}
+function syncPlay(){const tx=PL?'停止':'再生',ic=PL?'M4 4h12v12H4z':'M5 3l12 7-12 7z';$('#playTx').textContent=tx;$('#playIc').setAttribute('d',ic);$('#fabTx').textContent=tx;$('#fabIc').setAttribute('d',ic);$('#fab').setAttribute('aria-label',tx)}
 $('#play').onclick=$('#fab').onclick=()=>PL?playStop():playStart();
 function placeFloat(){const kb=$('#kb').offsetHeight,rb=$('#rbar'),narrow=innerWidth<720;$('#fab').style.bottom=(kb+14+(!rb.hidden&&narrow?rb.offsetHeight+10:0))+'px';if(!rb.hidden)rb.style.bottom=(kb+14)+'px'}
 try{new IntersectionObserver(es=>{for(const en of es)$('#fab').hidden=en.isIntersecting},{rootMargin:`-${$('.pal').offsetHeight+4}px 0px 0px 0px`,threshold:0.5}).observe($('#play'))}catch(e){$('#fab').hidden=false}
@@ -1025,11 +1025,11 @@ function ask(q,p,yes,cb){$('#askQ').textContent=q;$('#askP').textContent=p;$('#a
 function newSong(){
  const go=()=>{pushHist();song={...song,title:'',composer:'',voices:{R:[],L:[]}};ui.cur={R:0,L:0};ui.sel=null;ui.voice='R';syncControls();render();save();window.scrollTo({top:0,behavior:'smooth'});toast('新しい曲を始めたよ')};
  if(!song.voices.R.length&&!song.voices.L.length&&!song.title&&!song.composer)return toast('もう新しい曲になってるよ');
- ask('新しく作る？','今の曲は消えるよ。残したいときは、先に「ほぞん」してね（「もどす」で元に戻すこともできるよ）','始める',go);
+ ask('新しく作る？','今の曲は消えるよ。残したいときは、先に「保存」してね（「戻す」で元に戻すこともできるよ）','始める',go);
 }
 $('#newTop').onclick=newSong;
 $('#new').onclick=()=>{$('#set').close();newSong()};
-$('#demo').onclick=()=>{$('#set').close();ask('お手本を開く？','今の曲の代わりに「きらきら星」を開くよ（「もどす」で元に戻せるよ）','開く',()=>{pushHist();song=sample();ui.cur={R:song.voices.R.length,L:song.voices.L.length};ui.sel=null;ui.voice='R';syncControls();render();save()})};
+$('#demo').onclick=()=>{$('#set').close();ask('お手本を開く？','今の曲の代わりに「きらきら星」を開くよ（「戻す」で元に戻せるよ）','開く',()=>{pushHist();song=sample();ui.cur={R:song.voices.R.length,L:song.voices.L.length};ui.sel=null;ui.voice='R';syncControls();render();save()})};
 function syncPal(){
  $$('[data-dur]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.dur===ui.dur)));
  const dot=$('#dot');dot.setAttribute('aria-pressed',String(ui.dot));dot.disabled=ui.dur===1;
@@ -1041,7 +1041,7 @@ function syncPal(){
  const tg=target(),te=tg&&song.voices[tg.v][tg.i],rc=rangeCount(ui.range);$('#up').disabled=$('#down').disabled=!rc&&(!te||!!te.r);$('#del').disabled=!rc&&!te;
  $('#rng').setAttribute('aria-pressed',String(ui.rmode));
  $('#zRes').textContent=Math.round(ui.zoom*100)+'%';$('#zIn').disabled=ui.zoom>=2||L.capped;$('#zOut').disabled=ui.zoom<=0.6;
- const rb=$('#rbar');rb.hidden=!rc;if(rc)$('#rbarN').textContent=rc+'こ 選んだよ';placeFloat();
+ const rb=$('#rbar');rb.hidden=!rc;if(rc)$('#rbarN').textContent=rc+'個 選んだよ';placeFloat();
 }
 function syncControls(){
  $('#tempo').value=song.tempo;$('#bpm').textContent=song.tempo;
@@ -1050,8 +1050,8 @@ function syncControls(){
  $$('[data-b]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.b===song.beats)));
  $('#keySel').value=song.key+':'+song.mode;$('#keyChip').textContent=keyName(song.key,song.mode)+(song.key?'（'+keyMark(song.key)+'）':'');
  $('#grand').checked=song.grand;$('#split').checked=ui.split;$('#mon').checked=ui.mon;$('#flat').checked=ui.flat;
- $('#write').setAttribute('aria-pressed',String(ui.write));$('#write').textContent=ui.write?'かきこみ ON':'かきこみ OFF';
- $('#kb').classList.toggle('closed',!ui.kbOpen);$('#kbt').textContent=ui.kbOpen?'かくす':'だす';
+ $('#write').setAttribute('aria-pressed',String(ui.write));$('#write').textContent=ui.write?'書き込み ON':'書き込み OFF';
+ $('#kb').classList.toggle('closed',!ui.kbOpen);$('#kbt').textContent=ui.kbOpen?'隠す':'出す';
  kin.classList.toggle('nn',!ui.names);
 }
 let toastT=0;function toast(s){const t=$('#toast');t.textContent=s;t.style.bottom=($('#kb').offsetHeight+16+($('#rbar').hidden?0:64))+'px';t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2800)}

@@ -230,6 +230,9 @@ dialog::backdrop{background:rgb(10 16 50/.55)}
 .sw{display:flex;gap:10px;align-items:flex-start;padding:6px 0;font-size:15px;cursor:pointer}
 .sw input{width:22px;height:22px;margin:1px 0 0;accent-color:var(--acc);flex:none}
 .row{display:flex;flex-wrap:wrap;gap:8px}
+.dc{display:grid;gap:6px;font-size:15px;margin:2px 0 12px}
+.dc input{font:inherit;font-size:16px;min-height:44px;border-radius:12px;border:2px solid var(--band);background:var(--paper);color:var(--ink);padding:6px 10px}
+.dc input:focus{outline:none;border-color:var(--acc)}
 .dlg .btn{box-shadow:none;background:var(--band);color:var(--ink)}
 .dlg .btn.pri{background:var(--acc);color:#fff}
 .kl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px;margin:6px 0 0}
@@ -259,6 +262,7 @@ dialog::backdrop{background:rgb(10 16 50/.55)}
  <label class="sw"><input type="checkbox" id="mon">MIDIキーボードを弾いたとき、アプリからも音を出す（電子ピアノの音と重なる場合はオフ）</label>
  <label class="sw"><input type="checkbox" id="flat">ハ長調・イ短調のとき、黒鍵は ♭（フラット）で書く（ほかの調では調に合わせます）</label>
  <h3>曲</h3>
+ <label class="dc" for="defComp">作曲者名のデフォルト（「新しく作る」で始めた曲に自動で入ります）<input id="defComp" type="text" maxlength="24" autocomplete="off" placeholder="名前を入れてね"></label>
  <div class="row"><button class="btn" type="button" id="new">新しく作る</button><button class="btn" type="button" id="demo">お手本「きらきら星」を開く</button></div>
  <p>書いた曲はこのブラウザに自動で残ります。別の機器で使うときは「保存」でMIDIファイルにしてください。</p>
  <h3>パソコンのキーボード操作</h3>
@@ -327,7 +331,7 @@ const SK='onpu-note-song-v1',PK='onpu-note-prefs-v1';
 const midiOf=n=>12*(Math.floor(n.s/7)+1)+PC[n.s%7]+(n.a||0);
 const sortP=p=>p.sort((x,y)=>x.s-y.s);
 const SHM=[[0,0],[0,1],[1,0],[1,1],[2,0],[3,0],[3,1],[4,0],[4,1],[5,0],[5,1],[6,0]],FLM=[[0,0],[1,-1],[1,0],[2,-1],[2,0],[3,0],[4,-1],[4,0],[5,-1],[5,0],[6,-1],[6,0]];
-const ui={met:false,zoom:1,dur:4,dot:false,acc:null,chord:false,rmode:false,range:null,anchor:null,rend:null,voice:'R',cur:{R:0,L:0},sel:null,flash:null,names:true,color:false,write:true,split:true,mon:true,flat:false,kbOpen:true,midi:false};
+const ui={defComposer:'',met:false,zoom:1,dur:4,dot:false,acc:null,chord:false,rmode:false,range:null,anchor:null,rend:null,voice:'R',cur:{R:0,L:0},sel:null,flash:null,names:true,color:false,write:true,split:true,mon:true,flat:false,kbOpen:true,midi:false};
 const KS=(()=>{const so=[3,0,4,1,5,2,6],fo=[6,2,5,1,4,0,3],o=[];for(let k=-7;k<=7;k++){const a=[0,0,0,0,0,0,0];if(k>0)so.slice(0,k).forEach(l=>a[l]=1);else fo.slice(0,-k).forEach(l=>a[l]=-1);o.push(a)}return o})();
 const KSS=[38,35,39,36,33,37,34],KSF=[34,37,33,36,32,35,31];
 const KEYN={0:['ハ長調','イ短調'],1:['ト長調','ホ短調'],2:['ニ長調','ロ短調'],3:['イ長調','嬰ヘ短調'],4:['ホ長調','嬰ハ短調'],5:['ロ長調','嬰ト短調'],6:['嬰ヘ長調','嬰ニ短調'],7:['嬰ハ長調','嬰イ短調'],'-1':['ヘ長調','ニ短調'],'-2':['変ロ長調','ト短調'],'-3':['変ホ長調','ハ短調'],'-4':['変イ長調','ヘ短調'],'-5':['変ニ長調','変ロ短調'],'-6':['変ト長調','変ホ短調'],'-7':['変ハ長調','変イ短調']};
@@ -343,8 +347,8 @@ let song=null,hist=[],fut=[],L=null,drag=null,saveT=0;
 
 /* ---------- storage ---------- */
 const PREFS=['names','color','write','split','mon','flat','kbOpen','midi','met'];
-function prefsLoad(){try{const p=JSON.parse(localStorage.getItem(PK)||'{}');for(const k of PREFS)if(typeof p[k]==='boolean')ui[k]=p[k];if(typeof p.zoom==='number')ui.zoom=clamp(p.zoom,0.6,2)}catch(e){}}
-function prefsSave(){try{const p={};for(const k of PREFS)p[k]=ui[k];p.zoom=ui.zoom;localStorage.setItem(PK,JSON.stringify(p))}catch(e){}}
+function prefsLoad(){try{const p=JSON.parse(localStorage.getItem(PK)||'{}');for(const k of PREFS)if(typeof p[k]==='boolean')ui[k]=p[k];if(typeof p.zoom==='number')ui.zoom=clamp(p.zoom,0.6,2);if(typeof p.defComposer==='string')ui.defComposer=p.defComposer.slice(0,24)}catch(e){}}
+function prefsSave(){try{const p={};for(const k of PREFS)p[k]=ui[k];p.zoom=ui.zoom;p.defComposer=ui.defComposer;localStorage.setItem(PK,JSON.stringify(p))}catch(e){}}
 function clean(o){
  if(!o||typeof o!=='object')return null;const v=o.voices||{};
  const fixP=e=>{const src=Array.isArray(e.p)?e.p:Number.isInteger(e.s)?[{s:e.s,a:e.a}]:[],seen=new Set();return sortP(src.filter(n=>n&&Number.isInteger(n.s)).map(n=>({s:clamp(n.s,0,70),a:[-1,0,1].includes(n.a)?n.a:0})).filter(n=>!seen.has(n.s)&&seen.add(n.s))).slice(0,10)};
@@ -915,7 +919,7 @@ const cat=ps=>{const n=ps.reduce((a,p)=>a+p.length,0),o=new Uint8Array(n);let i=
 function mtrk(evs){evs.sort((a,b)=>a.t-b.t||a.p-b.p);const o=[];let last=0;for(const e of evs){o.push(...vlq(e.t-last),...e.b);last=e.t}o.push(0,255,47,0);return new Uint8Array([77,84,114,107,...u32(o.length),...o])}
 function buildMidi(){
  const U=120,us=Math.round(6e7/song.tempo),vis=song.grand?['R','L']:['R'],meta=(ty,d)=>[255,ty,...vlq(d.length),...d];
- const tr=[mtrk([{t:0,p:0,b:meta(3,enc(song.title||'onpu note'))},{t:0,p:0,b:meta(1,enc('onpu-note'))},{t:0,p:0,b:[255,81,3,(us>>16)&255,(us>>8)&255,us&255]},{t:0,p:0,b:[255,88,4,song.beats,2,24,8]},{t:0,p:0,b:[255,89,2,(song.key+256)&255,song.mode==='min'?1:0]}])];
+ const tr=[mtrk([{t:0,p:0,b:meta(3,enc(song.title||'onpu note'))},{t:0,p:0,b:meta(1,enc('onpu-note'))},...(song.composer?[{t:0,p:0,b:meta(1,enc('composer:'+song.composer))}]:[]),{t:0,p:0,b:[255,81,3,(us>>16)&255,(us>>8)&255,us&255]},{t:0,p:0,b:[255,88,4,song.beats,2,24,8]},{t:0,p:0,b:[255,89,2,(song.key+256)&255,song.mode==='min'?1:0]}])];
  vis.forEach((v,ch)=>{const e=[{t:0,p:0,b:meta(3,enc(v==='R'?'Right Hand':'Left Hand'))},{t:0,p:0,b:[192|ch,INST[song.inst]]}];let t=0;for(const x of song.voices[v]){if(x.p)for(const n of x.p){const m=clamp(midiOf(n),0,127);e.push({t:t*U,p:2,b:[144|ch,m,v==='R'?96:80]},{t:(t+x.d)*U,p:1,b:[128|ch,m,64]})}t+=x.d}tr.push(mtrk(e))});
  return cat([new Uint8Array([77,84,104,100,0,0,0,6,0,1,0,tr.length,1,224]),...tr]);
 }
@@ -969,6 +973,8 @@ function parseMidi(buf){
     else if(ty===0x58&&!r.ts&&dat.length>=2)r.ts=[dat[0],2**dat[1]];
     else if(ty===0x59&&!r.ks&&dat.length>=2)r.ks=[dat[0]>127?dat[0]-256:dat[0],dat[1]];
     else if(ty===1&&txt(dat)==='onpu-note')r.marker=true;
+    else if(ty===1&&r.composer==null&&txt(dat).startsWith('composer:'))r.composer=txt(dat).slice(9,33);
+    else if(ty===3&&k===0&&r.name==null)r.name=txt(dat).slice(0,40);
    }else if(st===0xf0||st===0xf7){const l=rv(end);p+=l}
    else{const hi=st&0xf0,ch=st&15,a1=u[p++],a2=(hi===0xc0||hi===0xd0)?0:u[p++];
     if(hi===0x90&&a2>0)(open[ch*128+a1]||(open[ch*128+a1]=[])).push(t);
@@ -1010,7 +1016,7 @@ function importMidi(buf,fname){
  pushHist();
  song.voices={R:rv,L:lv};if(lv.length)song.grand=true;song.beats=beats;song.key=nk;song.mode=r.ks&&r.ks[1]?'min':'maj';
  song.tempo=r.tempo?clamp(Math.round(6e7/r.tempo),40,200):120;
- song.title=fname.replace(/\.(mid|midi)$/i,'').slice(0,40);song.composer='';
+ song.title=r.marker&&r.name&&r.name!=='onpu note'?r.name:fname.replace(/\.(mid|midi)$/i,'').slice(0,40);song.composer=r.composer||'';
  ui.sel=null;ui.cur={R:rv.length,L:lv.length};ui.voice='R';
  syncControls();render();save();
  toast(['読み込んだよ！',...new Set(msg)].join(' ／ '));
@@ -1083,11 +1089,13 @@ $('#mon').onchange=e=>{ui.mon=e.target.checked;prefsSave()};
 $('#flat').onchange=e=>{ui.flat=e.target.checked;prefsSave()};
 function ask(q,p,yes,cb){$('#askQ').textContent=q;$('#askP').textContent=p;$('#askY').textContent=yes;const d=$('#ask');d.returnValue='';d.onclose=()=>{if(d.returnValue==='yes')cb()};d.showModal()}
 function newSong(){
- const go=()=>{pushHist();song={...song,title:'',composer:'',voices:{R:[],L:[]}};ui.cur={R:0,L:0};ui.sel=null;ui.voice='R';syncControls();render();save();window.scrollTo({top:0,behavior:'smooth'});toast('新しい曲を始めたよ')};
- if(!song.voices.R.length&&!song.voices.L.length&&!song.title&&!song.composer)return toast('もう新しい曲になってるよ');
+ const go=()=>{pushHist();song={...song,title:'',composer:ui.defComposer,voices:{R:[],L:[]}};ui.cur={R:0,L:0};ui.sel=null;ui.voice='R';syncControls();render();save();window.scrollTo({top:0,behavior:'smooth'});toast('新しい曲を始めたよ')};
+ if(!song.voices.R.length&&!song.voices.L.length&&!song.title&&(!song.composer||song.composer===ui.defComposer)){if(song.composer!==ui.defComposer){song.composer=ui.defComposer;syncControls();save()}return toast('もう新しい曲になってるよ')}
  ask('新しく作る？','今の曲は消えるよ。残したいときは、先に「保存」してね（「戻す」で元に戻すこともできるよ）','始める',go);
 }
 $('#newTop').onclick=newSong;
+$('#defComp').oninput=e=>{ui.defComposer=e.target.value.slice(0,24);prefsSave()};
+$('#defComp').onchange=()=>{if(!song.composer&&ui.defComposer){song.composer=ui.defComposer;syncControls();save();toast('今の曲の作曲者にも入れたよ')}};
 $('#new').onclick=()=>{$('#set').close();newSong()};
 $('#demo').onclick=()=>{$('#set').close();ask('お手本を開く？','今の曲の代わりに「きらきら星」を開くよ（「戻す」で元に戻せるよ）','開く',()=>{pushHist();song=sample();ui.cur={R:song.voices.R.length,L:song.voices.L.length};ui.sel=null;ui.voice='R';syncControls();render();save()})};
 function syncPal(){
@@ -1109,6 +1117,7 @@ function syncControls(){
  if(document.activeElement!==$('#title'))$('#title').value=song.title;if(document.activeElement!==$('#composer'))$('#composer').value=song.composer;
  $$('[data-b]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.b===song.beats)));
  $('#keySel').value=song.key+':'+song.mode;$('#keyChip').textContent=keyName(song.key,song.mode)+(song.key?'（'+keyMark(song.key)+'）':'');
+ if(document.activeElement!==$('#defComp'))$('#defComp').value=ui.defComposer;
  $('#grand').checked=song.grand;$('#split').checked=ui.split;$('#mon').checked=ui.mon;$('#flat').checked=ui.flat;
  $('#write').setAttribute('aria-pressed',String(ui.write));$('#write').textContent=ui.write?'書き込み ON':'書き込み OFF';
  $('#kb').classList.toggle('closed',!ui.kbOpen);$('#kbt').textContent=ui.kbOpen?'隠す':'出す';

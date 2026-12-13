@@ -80,6 +80,10 @@ button,input{font:inherit}
 @media (max-width:760px),(max-height:760px){.pal>div{padding:6px 8px}.tb{min-width:48px;min-height:52px;padding:3px 5px}.tb svg{width:22px;height:24px}}
 </style>
 <nav class="pal" aria-label="道具"><div>
+ <div class="grp" id="tmode" role="group" aria-label="タッチ操作" hidden>
+  <button class="tb" type="button" data-tm="write"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17.4V20h2.6L17.2 9.4l-2.6-2.6zM19.8 6.8a1 1 0 0 0 0-1.4l-1.2-1.2a1 1 0 0 0-1.4 0l-1.1 1.1 2.6 2.6z"/></svg>書く</button>
+  <button class="tb" type="button" data-tm="view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5C6.6 5 2.8 9.4 2 12c.8 2.6 4.6 7 10 7s9.2-4.4 10-7c-.8-2.6-4.6-7-10-7zm0 11.2a4.2 4.2 0 1 1 0-8.4 4.2 4.2 0 0 1 0 8.4zm0-6.3a2.1 2.1 0 1 0 0 4.2 2.1 2.1 0 0 0 0-4.2z"/></svg>見る</button>
+ </div>
  <div class="grp" role="group" aria-label="音符の長さ">
   <button class="tb" type="button" data-dur="16" aria-label="全音符"><i data-ic="n16"></i>全</button>
   <button class="tb" type="button" data-dur="8" aria-label="2分音符"><i data-ic="n8"></i>2分</button>
@@ -132,25 +136,29 @@ main{padding:14px 16px 28px}
 #composer{width:8em;border:0;border-bottom:2px dashed var(--mute);background:transparent;color:var(--ink);font-size:16px;padding:2px 4px;border-radius:0}
 #composer:focus{outline:none;border-bottom-color:var(--acc)}
 #sc{position:relative;margin-top:6px}
+.sc{fill:var(--ink);font-family:var(--f)}
 #score{display:block;fill:var(--ink);touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;cursor:pointer;font-family:var(--f)}
-#score .stf{opacity:.78}
-#score .pad{opacity:.28}
-#score .band{fill:var(--band)}
-#score .cur{fill:var(--acc);animation:blink 1.1s steps(2,start) infinite}
+.sc .stf{opacity:.78}
+.sc .pad{opacity:.28}
+.sc .band{fill:var(--band)}
+.sc .cur{fill:var(--acc);animation:blink 1.1s steps(2,start) infinite}
 @keyframes blink{50%{opacity:.2}}
-#score .nt.sel,#score g.sel{fill:var(--acc)}#score .nt.sel .hd,#score .hd.sel{fill:var(--acc)!important}
-#score .nt.on{fill:var(--hot)}#score .nt.on .hd{fill:var(--hot)!important;animation:pop .3s ease-out}
-#score .hd{transform-box:fill-box;transform-origin:center}
-#score .pp{animation:pop .35s ease-out}
+.sc .nt.sel,.sc g.sel{fill:var(--acc)}.sc .nt.sel .hd,.sc .hd.sel{fill:var(--acc)!important}
+.sc .nt.on{fill:var(--hot)}.sc .nt.on .hd{fill:var(--hot)!important;animation:pop .3s ease-out}
+.sc .hd{transform-box:fill-box;transform-origin:center}
+.sc .pp{animation:pop .35s ease-out}
 @keyframes pop{0%{transform:scale(1.7)}100%{transform:scale(1)}}
-#score .gh{fill:var(--acc);opacity:.55}
-#score .rband{fill:rgb(255 106 20/.17)}
-#score .nt.rs{fill:var(--acc)}#score .nt.rs .hd{fill:var(--acc)!important}
-#score .lab rect{fill:var(--paper);stroke:currentColor;stroke-width:1.3}
-#score .lab text,#score .bub text{font-weight:800;text-anchor:middle;dominant-baseline:central;fill:currentColor}
-#score .lab{color:var(--ink)}
-#score .bub{color:#fff}#score .bub rect{fill:var(--acc)}
-#score .mn{font-size:13px;fill:var(--mute)}
+.sc .gh{fill:var(--acc);opacity:.55}
+.sc .rband{fill:rgb(255 106 20/.17)}
+.sc .nt.rs{fill:var(--acc)}.sc .nt.rs .hd{fill:var(--acc)!important}
+.sc .lab rect{fill:var(--paper);stroke:currentColor;stroke-width:1.3}
+.sc .lab text,.sc .bub text{font-weight:800;text-anchor:middle;dominant-baseline:central;fill:currentColor}
+.sc .lab{color:var(--ink)}
+.sc .bub{color:#fff}.sc .bub rect{fill:var(--acc)}
+.sc .mn{font-size:13px;fill:var(--mute)}
+#loupe{position:fixed;z-index:30;width:156px;height:156px;border-radius:50%;overflow:hidden;background:var(--paper);box-shadow:0 10px 28px rgb(0 0 40/.42),0 0 0 3px var(--acc);pointer-events:none}
+#loupe svg{display:block}
+#loupe .cur{animation:none}
 </style>
 <main>
  <section class="paper" aria-label="楽譜">
@@ -161,7 +169,7 @@ main{padding:14px 16px 28px}
    <div class="zoom" role="group" aria-label="楽譜の大きさ"><button type="button" id="zOut" aria-label="小さくする">−</button><button type="button" id="zRes" aria-label="元の大きさにもどす">100%</button><button type="button" id="zIn" aria-label="大きくする">＋</button></div>
    <label class="cmp" for="composer">作曲<input id="composer" type="text" maxlength="24" autocomplete="off"></label>
   </div>
-  <div id="sc"><svg id="score" role="img" aria-label="楽譜"></svg></div>
+  <div id="sc"><svg id="score" class="sc" role="img" aria-label="楽譜"></svg></div>
  </section>
 </main>
 
@@ -260,6 +268,8 @@ dialog::backdrop{background:rgb(10 16 50/.55)}
  <label class="sw"><input type="checkbox" id="grand">左手（ヘ音記号）の段も使う</label>
  <h3>和音の入れ方</h3>
  <p>①五線の音符と同じ縦の位置をタップすると、その音符に音が重なります。②画面の鍵盤を複数の指で同時に押す、③MIDIキーボードで同時に弾く、でも和音になります。④「和音」ボタンをオンにすると、鍵盤で弾いた音がすぐ前の音符に重なります（マウスで1音ずつ重ねたいとき用）。音符をタップすると選ばれ、選ばれた音符をもう一度タップすると消えます（和音の場合はその1音だけ。「消す」ボタンでも消せます）。消した音符は同じ長さの休符になるので、後ろの音符の位置は変わりません。休符を選んで「消す」を押すと、その休符をなくして後ろを前に詰めます。</p>
+ <h3>タブレットでの操作</h3>
+ <p>タッチできる機器では、道具の左端に「書く」「見る」が出ます。「書く」では、1本指で五線に触れると指の上に拡大ルーペが出て、指を上下にすべらせて音の高さを合わせ、離すと音符が入ります。画面を動かすときは2本指でなぞります。「見る」では1本指で画面を動かせて、触っても音符は入りません。</p>
  <h3>まとめて選ぶ・消す</h3>
  <p>五線を横になぞると、その範囲の音符をまとめて選べます（「範囲」ボタンを押してからなぞる、または音符を2つタッチして選ぶこともできます）。下に出るバーの「消す」を押すと、選んだところが同じ長さの休符になります（後ろの音符の位置はそのままなので、右手と左手がずれません）。休符を残さずに消して後ろを前に詰めたいときは「詰めて消す」を押します。休符のところをタップすると、その位置に音符を書き込めます（後ろの音符はずれません）。選んだまま「高く」「低く」を押すと、まとめて高さを変えられます。</p>
  <h3>MIDIキーボード</h3>
@@ -338,7 +348,7 @@ const SK='onpu-note-song-v1',PK='onpu-note-prefs-v1';
 const midiOf=n=>12*(Math.floor(n.s/7)+1)+PC[n.s%7]+(n.a||0);
 const sortP=p=>p.sort((x,y)=>x.s-y.s);
 const SHM=[[0,0],[0,1],[1,0],[1,1],[2,0],[3,0],[3,1],[4,0],[4,1],[5,0],[5,1],[6,0]],FLM=[[0,0],[1,-1],[1,0],[2,-1],[2,0],[3,0],[4,-1],[4,0],[5,-1],[5,0],[6,-1],[6,0]];
-const ui={bass:true,defComposer:'',met:false,zoom:1,dur:4,dot:false,acc:null,chord:false,rmode:false,range:null,anchor:null,rend:null,voice:'R',cur:{R:0,L:0},sel:null,flash:null,names:true,color:false,write:true,split:true,mon:true,flat:false,kbOpen:true,midi:false};
+const ui={touch:'write',bass:true,defComposer:'',met:false,zoom:1,dur:4,dot:false,acc:null,chord:false,rmode:false,range:null,anchor:null,rend:null,voice:'R',cur:{R:0,L:0},sel:null,flash:null,names:true,color:false,write:true,split:true,mon:true,flat:false,kbOpen:true,midi:false};
 const KS=(()=>{const so=[3,0,4,1,5,2,6],fo=[6,2,5,1,4,0,3],o=[];for(let k=-7;k<=7;k++){const a=[0,0,0,0,0,0,0];if(k>0)so.slice(0,k).forEach(l=>a[l]=1);else fo.slice(0,-k).forEach(l=>a[l]=-1);o.push(a)}return o})();
 const KSS=[38,35,39,36,33,37,34],KSF=[34,37,33,36,32,35,31];
 const KEYN={0:['ハ長調','イ短調'],1:['ト長調','ホ短調'],2:['ニ長調','ロ短調'],3:['イ長調','嬰ヘ短調'],4:['ホ長調','嬰ハ短調'],5:['ロ長調','嬰ト短調'],6:['嬰ヘ長調','嬰ニ短調'],7:['嬰ハ長調','嬰イ短調'],'-1':['ヘ長調','ニ短調'],'-2':['変ロ長調','ト短調'],'-3':['変ホ長調','ハ短調'],'-4':['変イ長調','ヘ短調'],'-5':['変ニ長調','変ロ短調'],'-6':['変ト長調','変ホ短調'],'-7':['変ハ長調','変イ短調']};
@@ -354,8 +364,8 @@ let song=null,hist=[],fut=[],L=null,drag=null,saveT=0;
 
 /* ---------- storage ---------- */
 const PREFS=['names','color','write','split','mon','flat','kbOpen','midi','met','bass'];
-function prefsLoad(){try{const p=JSON.parse(localStorage.getItem(PK)||'{}');for(const k of PREFS)if(typeof p[k]==='boolean')ui[k]=p[k];if(typeof p.zoom==='number')ui.zoom=clamp(p.zoom,0.6,2);if(typeof p.defComposer==='string')ui.defComposer=p.defComposer.slice(0,24)}catch(e){}}
-function prefsSave(){try{const p={};for(const k of PREFS)p[k]=ui[k];p.zoom=ui.zoom;p.defComposer=ui.defComposer;localStorage.setItem(PK,JSON.stringify(p))}catch(e){}}
+function prefsLoad(){try{const p=JSON.parse(localStorage.getItem(PK)||'{}');for(const k of PREFS)if(typeof p[k]==='boolean')ui[k]=p[k];if(typeof p.zoom==='number')ui.zoom=clamp(p.zoom,0.6,2);if(typeof p.defComposer==='string')ui.defComposer=p.defComposer.slice(0,24);if(p.touch==='view'||p.touch==='write')ui.touch=p.touch}catch(e){}}
+function prefsSave(){try{const p={};for(const k of PREFS)p[k]=ui[k];p.zoom=ui.zoom;p.defComposer=ui.defComposer;p.touch=ui.touch;localStorage.setItem(PK,JSON.stringify(p))}catch(e){}}
 function clean(o){
  if(!o||typeof o!=='object')return null;const v=o.voices||{};
  const fixP=e=>{const src=Array.isArray(e.p)?e.p:Number.isInteger(e.s)?[{s:e.s,a:e.a}]:[],seen=new Set();return sortP(src.filter(n=>n&&Number.isInteger(n.s)).map(n=>({s:clamp(n.s,0,70),a:[-1,0,1].includes(n.a)?n.a:0})).filter(n=>!seen.has(n.s)&&seen.add(n.s))).slice(0,10)};
@@ -673,8 +683,8 @@ function rangeSpan(pa,va,pb,vb,exact){
  return n?r:null;
 }
 const rangeCount=r=>r?['R','L'].reduce((s,v)=>s+(r[v]?r[v][1]-r[v][0]+1:0),0):0;
-function exitRange(){ui.range=null;ui.anchor=null;ui.rend=null;if(ui.rmode){ui.rmode=false;svg.style.touchAction='';document.body.classList.remove('rmode')}}
-function toggleRange(){const on=!ui.rmode;exitRange();ui.sel=null;if(on){ui.rmode=true;svg.style.touchAction='none';document.body.classList.add('rmode');toast('五線をなぞると選べるよ。音符を2つタッチしても選べるよ')}render();ghost(null)}
+function exitRange(){ui.range=null;ui.anchor=null;ui.rend=null;if(ui.rmode){ui.rmode=false;applyTA();document.body.classList.remove('rmode')}}
+function toggleRange(){const on=!ui.rmode;exitRange();ui.sel=null;if(on){ui.rmode=true;applyTA();document.body.classList.add('rmode');toast('五線をなぞると選べるよ。音符を2つタッチしても選べるよ')}render();ghost(null)}
 function delRange(){const r=ui.range;if(!r)return;const n=rangeCount(r);pushHist();for(const v of ['R','L'])if(r[v]){const k=restOut(v,r[v][0],r[v][1]);ui.cur[v]=k>=0?k:song.voices[v].length}ui.sel=null;exitRange();poof();render();save();toast(n+'個 消したよ（後ろの音符の位置はそのままだよ）')}
 function packRange(){const r=ui.range;if(!r)return;const n=rangeCount(r);pushHist();for(const v of ['R','L'])if(r[v]){const[a,b]=r[v];song.voices[v].splice(a,b-a+1);ui.cur[v]=a}ui.sel=null;exitRange();poof();render();save();toast(n+'個 消して、後ろを前に詰めたよ（「戻す」で元に戻せるよ）')}
 function extendRange(d){
@@ -809,7 +819,7 @@ svg.addEventListener('pointerup',e=>{
  if(!drag||!L)return;const d=drag;drag=null;
  if(d.mode==='range'){
   if(d.moved){render();return}
-  const c=d.col;if(!c){exitRange();ui.rmode=true;svg.style.touchAction='none';document.body.classList.add('rmode');render();return}
+  const c=d.col;if(!c){exitRange();ui.rmode=true;applyTA();document.body.classList.add('rmode');render();return}
   if(ui.anchor){const pa=evPos(ui.anchor.v,ui.anchor.i);ui.range=pa?rangeSpan(pa,ui.anchor.v,{j:c.j,x:(c.x0+c.x1)/2},c.v,true):null;ui.anchor=null}
   else{ui.anchor={v:c.v,i:c.i};ui.range={R:null,L:null};ui.range[c.v]=[c.i,c.i]}
   render();return;
@@ -823,6 +833,44 @@ svg.addEventListener('pointerup',e=>{
 });
 svg.addEventListener('pointercancel',()=>{if(drag&&drag.mode==='range')render();if(drag&&drag.mode==='move'&&drag.moved){hist.push(drag.snap);fut=[];save()}drag=null;ghost(null)});
 svg.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&!drag)ghost(null)});
+
+/* ---------- touch: write / view mode, two-finger scroll, loupe ---------- */
+const isTouch=navigator.maxTouchPoints>0;
+function applyTA(){svg.style.touchAction=ui.rmode||(isTouch&&ui.touch==='write')?'none':''}
+function setTouchMode(m){ui.touch=m;prefsSave();applyTA();syncTM();toast(m==='write'?'書く：1本指で音符を書くよ。画面を動かすときは2本指でね':'見る：1本指で画面を動かせるよ（音符は書けないよ）')}
+function syncTM(){$('#tmode').hidden=!isTouch;$$('[data-tm]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tm===ui.touch)))}
+$$('[data-tm]').forEach(b=>b.onclick=()=>setTouchMode(b.dataset.tm));
+const tps=new Map();let pan=null;
+const avgY=()=>{let s=0;for(const q of tps.values())s+=q;return s/tps.size};
+svg.addEventListener('pointerdown',e=>{
+ if(e.pointerType!=='touch')return;tps.set(e.pointerId,e.clientY);
+ if(ui.touch==='view'&&!ui.rmode){e.stopImmediatePropagation();return}
+ if(tps.size>=2){if(drag&&drag.mode==='move'&&drag.moved){hist.push(drag.snap);fut=[];save()}drag=null;ghost(null);loupe(null);pan={y:avgY()};e.stopImmediatePropagation()}
+},true);
+svg.addEventListener('pointermove',e=>{
+ if(e.pointerType!=='touch'||!tps.has(e.pointerId))return;tps.set(e.pointerId,e.clientY);
+ if(pan){const y=avgY();scrollBy(0,pan.y-y);pan.y=avgY();e.stopImmediatePropagation()}
+},true);
+const tEnd=e=>{if(e.pointerType!=='touch')return;tps.delete(e.pointerId);if(pan){e.stopImmediatePropagation();if(tps.size)pan.y=avgY();else pan=null}};
+svg.addEventListener('pointerup',tEnd,true);svg.addEventListener('pointercancel',tEnd,true);
+const lpEl=document.createElement('div');lpEl.id='loupe';lpEl.hidden=true;lpEl.innerHTML='<svg class="sc" aria-hidden="true"></svg>';document.body.appendChild(lpEl);
+let lpKey='';
+function loupe(e){
+ if(!e||!drag||!L||!['place','stack','move'].includes(drag.mode)){lpEl.hidden=true;lpKey='';return}
+ const p=pt(e),T=L.T;let cx;
+ if(drag.mode==='move'){const c=colOf(drag.v,drag.i);cx=c?c.x+0.6*T:p.x}
+ else if(drag.mode==='stack')cx=(drag.col?drag.col.x:p.x)+0.6*T;
+ else{const g=planX(drag.v,drag.pl);cx=(g?g.x:(L.curX!=null?L.curX:p.x))+0.6*T}
+ const S=156,Z=2.2,w=S/Z,s=lpEl.firstChild,key=drag.mode+':'+(drag.mode==='move'?drag.obj.s:drag.step)+':'+drag.i;
+ if(key!==lpKey){lpKey=key;s.innerHTML=svg.innerHTML.replace('id="gh"','')}
+ s.setAttribute('viewBox',`${f1(cx-w/2)} ${f1(p.y-w/2)} ${f1(w)} ${f1(w)}`);s.setAttribute('width',S);s.setAttribute('height',S);
+ let top=e.clientY-S-44;const side=top<8;if(side)top=clamp(e.clientY-S/2,8,innerHeight-S-8);
+ const left=side?(e.clientX>innerWidth/2?e.clientX-S-48:e.clientX+48):clamp(e.clientX-S/2,6,innerWidth-S-6);
+ lpEl.style.left=left+'px';lpEl.style.top=top+'px';lpEl.hidden=false;
+}
+svg.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&!pan)loupe(e)});
+svg.addEventListener('pointermove',e=>{if(e.pointerType==='touch'&&!pan&&!lpEl.hidden)loupe(e)});
+svg.addEventListener('pointerup',()=>loupe(null));svg.addEventListener('pointercancel',()=>loupe(null));
 
 /* ---------- audio ---------- */
 let AC=null,OUT=null;
@@ -1162,7 +1210,7 @@ function syncControls(){
  $$('[data-b]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.b===song.beats)));
  $('#keySel').value=song.key+':'+song.mode;$('#keyChip').textContent=keyName(song.key,song.mode)+(song.key?'（'+keyMark(song.key)+'）':'');
  if(document.activeElement!==$('#defComp'))$('#defComp').value=ui.defComposer;
- $('#bass').checked=ui.bass;syncDir();
+ $('#bass').checked=ui.bass;syncDir();syncTM();applyTA();
  $('#grand').checked=song.grand;$('#split').checked=ui.split;$('#mon').checked=ui.mon;$('#flat').checked=ui.flat;
  $('#write').setAttribute('aria-pressed',String(ui.write));$('#write').textContent=ui.write?'書き込み ON':'書き込み OFF';
  $('#kb').classList.toggle('closed',!ui.kbOpen);$('#kbt').textContent=ui.kbOpen?'隠す':'出す';

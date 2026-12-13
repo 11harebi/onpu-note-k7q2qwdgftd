@@ -217,7 +217,7 @@ body.rmode #score{cursor:crosshair}
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="fzoom" role="group" aria-label="楽譜の大きさ" hidden><button type="button" id="fzIn" aria-label="大きくする">＋</button><button type="button" id="fzRes" aria-label="元の大きさにもどす">100%</button><button type="button" id="fzOut" aria-label="小さくする">−</button></div>
 <button id="fab" type="button" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path id="fabIc" d="M5 3l12 7-12 7z"/></svg><span id="fabTx">再生</span></button>
-<div id="rbar" hidden><span id="rbarN"></span><button class="btn del" id="rDel" type="button">消す</button><button class="btn" id="rRest" type="button">休符にする</button><button class="btn" id="rOff" type="button">やめる</button></div>
+<div id="rbar" hidden><span id="rbarN"></span><button class="btn del" id="rDel" type="button">消す</button><button class="btn" id="rPack" type="button">詰めて消す</button><button class="btn" id="rOff" type="button">やめる</button></div>
 
 <style>
 dialog{border:0;border-radius:22px;padding:0;max-width:min(560px,calc(100% - 24px));width:100%;background:var(--paper);color:var(--ink);box-shadow:0 20px 60px rgb(0 0 40/.4)}
@@ -249,9 +249,9 @@ dialog::backdrop{background:rgb(10 16 50/.55)}
  <h3>楽譜</h3>
  <label class="sw"><input type="checkbox" id="grand">左手（ヘ音記号）の段も使う</label>
  <h3>和音の入れ方</h3>
- <p>①五線の音符と同じ縦の位置をタップすると、その音符に音が重なります。②画面の鍵盤を複数の指で同時に押す、③MIDIキーボードで同時に弾く、でも和音になります。④「和音」ボタンをオンにすると、鍵盤で弾いた音がすぐ前の音符に重なります（マウスで1音ずつ重ねたいとき用）。音符をタップすると選ばれ、選ばれた音符をもう一度タップすると消えます（和音の場合はその1音だけ。「消す」ボタンでも消せます）。</p>
+ <p>①五線の音符と同じ縦の位置をタップすると、その音符に音が重なります。②画面の鍵盤を複数の指で同時に押す、③MIDIキーボードで同時に弾く、でも和音になります。④「和音」ボタンをオンにすると、鍵盤で弾いた音がすぐ前の音符に重なります（マウスで1音ずつ重ねたいとき用）。音符をタップすると選ばれ、選ばれた音符をもう一度タップすると消えます（和音の場合はその1音だけ。「消す」ボタンでも消せます）。消した音符は同じ長さの休符になるので、後ろの音符の位置は変わりません。休符を選んで「消す」を押すと、その休符をなくして後ろを前に詰めます。</p>
  <h3>まとめて選ぶ・消す</h3>
- <p>五線を横になぞると、その範囲の音符をまとめて選べます（「範囲」ボタンを押してからなぞる、または音符を2つタッチして選ぶこともできます）。下に出るバーの「消す」で削除、「休符にする」で同じ長さの休符に置き換えます。休符にすると、後ろの音符が前に詰まらないので、右手と左手のずれを防げます。休符のところをタップすると、その位置に音符を書き込めます（後ろの音符はずれません）。選んだまま「高く」「低く」を押すと、まとめて高さを変えられます。</p>
+ <p>五線を横になぞると、その範囲の音符をまとめて選べます（「範囲」ボタンを押してからなぞる、または音符を2つタッチして選ぶこともできます）。下に出るバーの「消す」を押すと、選んだところが同じ長さの休符になります（後ろの音符の位置はそのままなので、右手と左手がずれません）。休符を残さずに消して後ろを前に詰めたいときは「詰めて消す」を押します。休符のところをタップすると、その位置に音符を書き込めます（後ろの音符はずれません）。選んだまま「高く」「低く」を押すと、まとめて高さを変えられます。</p>
  <h3>MIDIキーボード</h3>
  <p id="midiInfo">USBやBluetoothでつないだMIDIキーボードで音符を入力できます。Chrome または Edge で使ってください（Safari は MIDI 非対応です）。</p>
  <p id="midiBlk" hidden><b>この画面の中では、ブラウザの制限でMIDIキーボードが使えません。</b>このアプリのHTMLファイルをパソコンに保存し、Chrome か Edge で直接開くと使えます。</p>
@@ -578,9 +578,19 @@ function ensureCur(){requestAnimationFrame(()=>{const c=svg.querySelector('.cur'
 function insertEv(v,ev){
  pushHist();
  ui.voice=v;
- const i=ui.sel&&ui.sel.v===v?ui.sel.i+1:ui.cur[v];
- song.voices[v].splice(i,0,ev);ui.cur[v]=i+1;ui.sel=null;ui.flash={v,i};ui.acc=null;
- render();save();ensureCur();
+ const vs=song.voices[v],i=ui.sel&&ui.sel.v===v?ui.sel.i+1:ui.cur[v],tg=vs[i];let short=false;
+ if(ev.p&&tg&&tg.r){const nd=i===vs.length-1?ev.d:Math.min(ev.d,tg.d),parts=[{p:ev.p,d:nd}];short=nd<ev.d;if(tg.d>nd)parts.push({r:1,d:tg.d-nd});vs.splice(i,1,...parts)}
+ else vs.splice(i,0,ev);
+ ui.cur[v]=i+1;ui.sel=null;ui.flash={v,i};ui.acc=null;
+ render();save();ensureCur();if(short)toast('休符の長さに合わせて、短い音符にしたよ');
+}
+function restOut(v,a,b){
+ const vs=song.voices[v];
+ if(b>=vs.length-1){vs.splice(a);while(vs.length&&vs[vs.length-1].r)vs.pop();return -1}
+ let s=a,e=b,d=vs.slice(a,b+1).reduce((x,q)=>x+q.d,0);
+ if(vs[s-1]&&vs[s-1].r){s--;d+=vs[s].d}
+ if(vs[e+1]&&vs[e+1].r){e++;d+=vs[e].d}
+ vs.splice(s,e-s+1,{r:1,d});return s;
 }
 function addPitch(v,i,n,o={}){
  const e=song.voices[v][i];if(!e||e.r)return false;
@@ -638,7 +648,9 @@ function del(){
  let v=ui.voice,i,k=null;if(ui.sel){v=ui.sel.v;i=ui.sel.i;k=ui.sel.k}else i=ui.cur[v]-1;
  const e=song.voices[v][i];if(i<0||!e)return;
  pushHist();
- if(e.p&&k!=null&&k>=0&&e.p.length>1){e.p.splice(k,1);ui.cur[v]=i+1}else{song.voices[v].splice(i,1);ui.cur[v]=i}
+ if(e.p&&k!=null&&k>=0&&e.p.length>1){e.p.splice(k,1);ui.cur[v]=i+1}
+ else if(e.r){song.voices[v].splice(i,1);ui.cur[v]=i}
+ else{const r=restOut(v,i,i);ui.cur[v]=r>=0?r:song.voices[v].length}
  ui.sel=null;render();save();ensureCur();
 }
 const evPos=(v,i)=>{const c=L.cols.find(c=>c.v===v&&c.i===i&&c.first);return c?{j:c.j,x:(c.x0+c.x1)/2}:null};
@@ -652,8 +664,8 @@ function rangeSpan(pa,va,pb,vb,exact){
 const rangeCount=r=>r?['R','L'].reduce((s,v)=>s+(r[v]?r[v][1]-r[v][0]+1:0),0):0;
 function exitRange(){ui.range=null;ui.anchor=null;ui.rend=null;if(ui.rmode){ui.rmode=false;svg.style.touchAction='';document.body.classList.remove('rmode')}}
 function toggleRange(){const on=!ui.rmode;exitRange();ui.sel=null;if(on){ui.rmode=true;svg.style.touchAction='none';document.body.classList.add('rmode');toast('五線をなぞると選べるよ。音符を2つタッチしても選べるよ')}render();ghost(null)}
-function delRange(){const r=ui.range;if(!r)return;const n=rangeCount(r);pushHist();for(const v of ['R','L'])if(r[v]){const[a,b]=r[v];song.voices[v].splice(a,b-a+1);ui.cur[v]=a}ui.sel=null;exitRange();poof();render();save();toast(n+'個 消したよ（「戻す」で元に戻せるよ）')}
-function restRange(){const r=ui.range;if(!r)return;pushHist();for(const v of ['R','L'])if(r[v]){const[a,b]=r[v],vs=song.voices[v],d=vs.slice(a,b+1).reduce((s,e)=>s+e.d,0);vs.splice(a,b-a+1,{r:1,d});ui.cur[v]=a+1}ui.sel=null;exitRange();poof();render();save();toast('休符に したよ')}
+function delRange(){const r=ui.range;if(!r)return;const n=rangeCount(r);pushHist();for(const v of ['R','L'])if(r[v]){const k=restOut(v,r[v][0],r[v][1]);ui.cur[v]=k>=0?k:song.voices[v].length}ui.sel=null;exitRange();poof();render();save();toast(n+'個 消したよ（後ろの音符の位置はそのままだよ）')}
+function packRange(){const r=ui.range;if(!r)return;const n=rangeCount(r);pushHist();for(const v of ['R','L'])if(r[v]){const[a,b]=r[v];song.voices[v].splice(a,b-a+1);ui.cur[v]=a}ui.sel=null;exitRange();poof();render();save();toast(n+'個 消して、後ろを前に詰めたよ（「戻す」で元に戻せるよ）')}
 function extendRange(d){
  if(!ui.anchor){
   if(ui.sel){ui.anchor={v:ui.sel.v,i:ui.sel.i};ui.rend={...ui.anchor}}
@@ -666,7 +678,9 @@ let rafR=0;
 function rangeMove(p){const loc=locate(p.x,p.y);if(!loc||!drag)return;ui.range=rangeSpan({j:drag.j,x:drag.x},drag.v,{j:loc.j,x:p.x},loc.v,false);ui.sel=null;ui.anchor=null;if(!rafR)rafR=requestAnimationFrame(()=>{rafR=0;render()})}
 function removeAt(v,i,obj){
  const e=song.voices[v][i];if(!e)return;pushHist();
- if(e.p&&obj&&e.p.length>1&&e.p.includes(obj)){e.p.splice(e.p.indexOf(obj),1);ui.cur[v]=i+1}else{song.voices[v].splice(i,1);ui.cur[v]=i}
+ if(e.p&&obj&&e.p.length>1&&e.p.includes(obj)){e.p.splice(e.p.indexOf(obj),1);ui.cur[v]=i+1}
+ else if(e.r){song.voices[v].splice(i,1);ui.cur[v]=i}
+ else{const r=restOut(v,i,i);ui.cur[v]=r>=0?r:song.voices[v].length}
  ui.sel=null;poof();render();save();
 }
 let tipped=false;function selTip(){if(!tipped){tipped=true;toast('選んだ音符をもう一度タッチすると消えるよ')}}
@@ -1040,7 +1054,7 @@ $('#dot').onclick=toggleDot;$('#rest').onclick=insertRest;$('#chord').onclick=to
 $$('[data-acc]').forEach(b=>b.onclick=()=>setAcc(+b.dataset.acc));
 $('#up').onclick=()=>shiftPitch(1);$('#down').onclick=()=>shiftPitch(-1);
 $('#left').onclick=()=>moveSel(-1);$('#right').onclick=()=>moveSel(1);
-$('#del').onclick=()=>ui.range?delRange():del();$('#rng').onclick=toggleRange;$('#rDel').onclick=delRange;$('#rRest').onclick=restRange;$('#rOff').onclick=()=>{exitRange();render()};$('#undo').onclick=undo;$('#redo').onclick=redo;
+$('#del').onclick=()=>ui.range?delRange():del();$('#rng').onclick=toggleRange;$('#rDel').onclick=delRange;$('#rPack').onclick=packRange;$('#rOff').onclick=()=>{exitRange();render()};$('#undo').onclick=undo;$('#redo').onclick=redo;
 $('#names').onclick=()=>{ui.names=!ui.names;prefsSave();syncControls();render()};
 $('#color').onclick=()=>{ui.color=!ui.color;prefsSave();render()};
 $$('[data-inst]').forEach(b=>b.onclick=()=>{song.inst=b.dataset.inst;save();syncControls();blip(67)});

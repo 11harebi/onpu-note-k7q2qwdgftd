@@ -41,6 +41,7 @@ button,input{font:inherit}
 <header class="top">
  <h1><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="18" fill="#ffd23f"/><g fill="#1d2342"><rect x="13" y="8" width="2.2" height="16"/><rect x="24.2" y="8" width="2.2" height="14"/><rect x="13" y="8" width="13.4" height="4.2"/><ellipse cx="11.2" cy="24.6" rx="4" ry="3" transform="rotate(-22 11.2 24.6)"/><ellipse cx="22.4" cy="22.6" rx="4" ry="3" transform="rotate(-22 22.4 22.6)"/></g></svg>おんぷノート</h1>
  <div class="files">
+  <button class="btn" id="newTop" type="button">あたらしく</button>
   <button class="btn" id="open" type="button">ひらく</button>
   <button class="btn" id="save" type="button">ほぞん</button>
   <button class="btn" id="gear" type="button">おうちの方へ</button>
@@ -889,7 +890,13 @@ $('#split').onchange=e=>{ui.split=e.target.checked;prefsSave()};
 $('#mon').onchange=e=>{ui.mon=e.target.checked;prefsSave()};
 $('#flat').onchange=e=>{ui.flat=e.target.checked;prefsSave()};
 function ask(q,p,yes,cb){$('#askQ').textContent=q;$('#askP').textContent=p;$('#askY').textContent=yes;const d=$('#ask');d.returnValue='';d.onclose=()=>{if(d.returnValue==='yes')cb()};d.showModal()}
-$('#new').onclick=()=>{$('#set').close();ask('新しく作る？','今の曲は消えるよ（「もどす」で元に戻せるよ）','始める',()=>{pushHist();song={...song,title:'',composer:'',voices:{R:[],L:[]}};ui.cur={R:0,L:0};ui.sel=null;ui.voice='R';syncControls();render();save()})};
+function newSong(){
+ const go=()=>{pushHist();song={...song,title:'',composer:'',voices:{R:[],L:[]}};ui.cur={R:0,L:0};ui.sel=null;ui.voice='R';syncControls();render();save();window.scrollTo({top:0,behavior:'smooth'});toast('新しい曲を始めたよ')};
+ if(!song.voices.R.length&&!song.voices.L.length&&!song.title&&!song.composer)return toast('もう新しい曲になってるよ');
+ ask('新しく作る？','今の曲は消えるよ。残したいときは、先に「ほぞん」してね（「もどす」で元に戻すこともできるよ）','始める',go);
+}
+$('#newTop').onclick=newSong;
+$('#new').onclick=()=>{$('#set').close();newSong()};
 $('#demo').onclick=()=>{$('#set').close();ask('お手本を開く？','今の曲の代わりに「きらきら星」を開くよ（「もどす」で元に戻せるよ）','開く',()=>{pushHist();song=sample();ui.cur={R:song.voices.R.length,L:song.voices.L.length};ui.sel=null;ui.voice='R';syncControls();render();save()})};
 function syncPal(){
  $$('[data-dur]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.dur===ui.dur)));

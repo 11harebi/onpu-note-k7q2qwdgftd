@@ -1,0 +1,19 @@
+{
+  "name": "おんぷノート",
+  "short_name": "おんぷノート",
+  "description": "子ども向けのかんたんな作曲アプリ。五線譜に音符を書いて、その場で鳴らして聴ける。",
+  "lang": "ja",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#4b82ea",
+  "theme_color": "#3a6dd4",
+  "categories": ["music", "education", "kids"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

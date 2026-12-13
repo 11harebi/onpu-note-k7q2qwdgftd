@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#3a6dd4">
 <title>おんぷノート</title>
 <meta name="claude:search" content="子ども向けのかんたんな作曲アプリ。五線譜（大譜表）をタップしたり、画面のけんばんやMIDIキーボードをひいたりして音符を書き、再生して聴ける。MIDIファイルの読み込みと書き出しに対応。楽譜作成ソフトに近い、明るい青を基調にした遊び心のある画面。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -41,6 +42,7 @@ button,input{font:inherit}
 <header class="top">
  <h1><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="18" fill="#ffd23f"/><g fill="#1d2342"><rect x="13" y="8" width="2.2" height="16"/><rect x="24.2" y="8" width="2.2" height="14"/><rect x="13" y="8" width="13.4" height="4.2"/><ellipse cx="11.2" cy="24.6" rx="4" ry="3" transform="rotate(-22 11.2 24.6)"/><ellipse cx="22.4" cy="22.6" rx="4" ry="3" transform="rotate(-22 22.4 22.6)"/></g></svg>おんぷノート</h1>
  <div class="files">
+  <button class="btn" id="install" type="button" hidden>インストール</button>
   <button class="btn" id="newTop" type="button">あたらしく</button>
   <button class="btn" id="open" type="button">ひらく</button>
   <button class="btn" id="save" type="button">ほぞん</button>
@@ -1076,6 +1078,16 @@ syncControls();render();
 requestAnimationFrame(()=>{const ks=$('#keys');ks.scrollLeft=keyEl[60].offsetLeft-ks.clientWidth/2+20});
 let lastW=0;new ResizeObserver(()=>{const w=$('#sc').clientWidth;if(Math.abs(w-lastW)>2){lastW=w;render()}}).observe($('#sc'));
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>render());
+if(!inFrame&&'serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')){
+ const add=(tag,at)=>{const el=document.createElement(tag);for(const k in at)el.setAttribute(k,at[k]);document.head.appendChild(el)};
+ add('link',{rel:'manifest',href:'manifest.webmanifest'});add('link',{rel:'icon',href:'favicon-32.png',type:'image/png'});add('link',{rel:'apple-touch-icon',href:'apple-touch-icon.png'});
+ add('meta',{name:'apple-mobile-web-app-title',content:'おんぷノート'});add('meta',{name:'mobile-web-app-capable',content:'yes'});add('meta',{name:'apple-mobile-web-app-capable',content:'yes'});
+ navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+let instEv=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('#install').hidden=false});
+addEventListener('appinstalled',()=>{instEv=null;$('#install').hidden=true;toast('インストールしたよ！ ホーム画面やアプリの一覧から開けるよ')});
+$('#install').onclick=async()=>{if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch(e){}instEv=null;$('#install').hidden=true};
 const midiBlocked=!!(document.featurePolicy&&document.featurePolicy.allowsFeature&&!document.featurePolicy.allowsFeature('midi'));
 if(midiBlocked){midiState('blocked','この画面ではMIDIは使えないよ');$('#midiBlk').hidden=false}
 else if(!navigator.requestMIDIAccess)midiState('unsupported','このブラウザはMIDIに対応していないよ');

@@ -114,6 +114,12 @@ main{padding:14px 16px 28px}
 .cmp{display:flex;align-items:center;gap:6px;font-size:15px;color:var(--mute)}
 .kchip{border:2px solid var(--band);background:var(--band);color:var(--ink);font-weight:800;font-size:15px;border-radius:999px;padding:4px 14px;min-height:36px;cursor:pointer;margin-left:auto}
 .kchip:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.zoom{display:flex;align-items:center;gap:2px;background:var(--band);border-radius:999px;padding:2px}
+.zoom button{border:0;background:transparent;color:var(--ink);font:800 18px/1 var(--f);min-width:40px;height:36px;border-radius:999px;cursor:pointer;padding:0 8px}
+.zoom #zRes{font-size:14px;min-width:56px}
+.zoom button:hover:not(:disabled){background:var(--paper)}
+.zoom button:disabled{opacity:.35;cursor:default}
+.zoom button:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
 #keySel{font:inherit;font-size:16px;min-height:44px;width:100%;border-radius:12px;border:2px solid var(--band);background:var(--paper);color:var(--ink);padding:6px 10px}
 #composer{width:8em;border:0;border-bottom:2px dashed var(--mute);background:transparent;color:var(--ink);font-size:16px;padding:2px 4px;border-radius:0}
 #composer:focus{outline:none;border-bottom-color:var(--acc)}
@@ -144,6 +150,7 @@ main{padding:14px 16px 28px}
    <input id="title" type="text" maxlength="40" placeholder="曲の名前" aria-label="曲の名前" autocomplete="off">
    <p class="hint">五線のタップした場所に音符が入るよ。音符をタップすると選べて、もう一度タップすると消えるよ。つかんで上下に動かすと音の高さが変わるよ。音符の真上や真下をタップすると和音になるよ。横になぞると、まとめて選べるよ。</p>
    <button class="kchip" id="keyChip" type="button" aria-label="調を変える"></button>
+   <div class="zoom" role="group" aria-label="楽譜の大きさ"><button type="button" id="zOut" aria-label="小さくする">−</button><button type="button" id="zRes" aria-label="元の大きさにもどす">100%</button><button type="button" id="zIn" aria-label="大きくする">＋</button></div>
    <label class="cmp" for="composer">作曲<input id="composer" type="text" maxlength="24" autocomplete="off"></label>
   </div>
   <div id="sc"><svg id="score" role="img" aria-label="楽譜"></svg></div>
@@ -304,7 +311,7 @@ const SK='onpu-note-song-v1',PK='onpu-note-prefs-v1';
 const midiOf=n=>12*(Math.floor(n.s/7)+1)+PC[n.s%7]+(n.a||0);
 const sortP=p=>p.sort((x,y)=>x.s-y.s);
 const SHM=[[0,0],[0,1],[1,0],[1,1],[2,0],[3,0],[3,1],[4,0],[4,1],[5,0],[5,1],[6,0]],FLM=[[0,0],[1,-1],[1,0],[2,-1],[2,0],[3,0],[4,-1],[4,0],[5,-1],[5,0],[6,-1],[6,0]];
-const ui={dur:4,dot:false,acc:null,chord:false,rmode:false,range:null,anchor:null,rend:null,voice:'R',cur:{R:0,L:0},sel:null,flash:null,names:true,color:false,write:true,split:true,mon:true,flat:false,kbOpen:true,midi:false};
+const ui={zoom:1,dur:4,dot:false,acc:null,chord:false,rmode:false,range:null,anchor:null,rend:null,voice:'R',cur:{R:0,L:0},sel:null,flash:null,names:true,color:false,write:true,split:true,mon:true,flat:false,kbOpen:true,midi:false};
 const KS=(()=>{const so=[3,0,4,1,5,2,6],fo=[6,2,5,1,4,0,3],o=[];for(let k=-7;k<=7;k++){const a=[0,0,0,0,0,0,0];if(k>0)so.slice(0,k).forEach(l=>a[l]=1);else fo.slice(0,-k).forEach(l=>a[l]=-1);o.push(a)}return o})();
 const KSS=[38,35,39,36,33,37,34],KSF=[34,37,33,36,32,35,31];
 const KEYN={0:['ハ長調','イ短調'],1:['ト長調','ホ短調'],2:['ニ長調','ロ短調'],3:['イ長調','嬰ヘ短調'],4:['ホ長調','嬰ハ短調'],5:['ロ長調','嬰ト短調'],6:['嬰ヘ長調','嬰ニ短調'],7:['嬰ハ長調','嬰イ短調'],'-1':['ヘ長調','ニ短調'],'-2':['変ロ長調','ト短調'],'-3':['変ホ長調','ハ短調'],'-4':['変イ長調','ヘ短調'],'-5':['変ニ長調','変ロ短調'],'-6':['変ト長調','変ホ短調'],'-7':['変ハ長調','変イ短調']};
@@ -320,8 +327,8 @@ let song=null,hist=[],fut=[],L=null,drag=null,saveT=0;
 
 /* ---------- storage ---------- */
 const PREFS=['names','color','write','split','mon','flat','kbOpen','midi'];
-function prefsLoad(){try{const p=JSON.parse(localStorage.getItem(PK)||'{}');for(const k of PREFS)if(typeof p[k]==='boolean')ui[k]=p[k]}catch(e){}}
-function prefsSave(){try{const p={};for(const k of PREFS)p[k]=ui[k];localStorage.setItem(PK,JSON.stringify(p))}catch(e){}}
+function prefsLoad(){try{const p=JSON.parse(localStorage.getItem(PK)||'{}');for(const k of PREFS)if(typeof p[k]==='boolean')ui[k]=p[k];if(typeof p.zoom==='number')ui.zoom=clamp(p.zoom,0.6,2)}catch(e){}}
+function prefsSave(){try{const p={};for(const k of PREFS)p[k]=ui[k];p.zoom=ui.zoom;localStorage.setItem(PK,JSON.stringify(p))}catch(e){}}
 function clean(o){
  if(!o||typeof o!=='object')return null;const v=o.voices||{};
  const fixP=e=>{const src=Array.isArray(e.p)?e.p:Number.isInteger(e.s)?[{s:e.s,a:e.a}]:[],seen=new Set();return sortP(src.filter(n=>n&&Number.isInteger(n.s)).map(n=>({s:clamp(n.s,0,70),a:[-1,0,1].includes(n.a)?n.a:0})).filter(n=>!seen.has(n.s)&&seen.add(n.s))).slice(0,10)};
@@ -374,7 +381,7 @@ function segsFor(v,mlen,nM){
 function accCols(g){const ns=g.ps.filter(n=>n.acc!=null).sort((a,b)=>b.s-a.s),cols=[];for(const n of ns){let c=cols.findIndex(col=>col.every(s=>Math.abs(s-n.s)>=6));if(c<0){c=cols.length;cols.push([])}cols[c].push(n.s);n.ac=c}return cols.length}
 const hasSecond=g=>g.ps.some((n,k)=>k>0&&n.s-g.ps[k-1].s===1);
 function layout(){
- const W=Math.max(300,$('#sc').clientWidth),T=clamp(W/68,9,13),S=T/250;
+ const W=Math.max(300,$('#sc').clientWidth),Tmax=Math.max(9,W/26),T=clamp(clamp(W/68,9,13)*ui.zoom,6,Tmax),S=T/250;
  const mlen=song.beats*4,vis=song.grand?['R','L']:['R'],av=ui.voice;
  const curT=cursorT(av),endT=vlen(av),curMid=ui.cur[av]<song.voices[av].length,gapMid=curMid&&!ui.sel;
  const total=Math.max(endT,...vis.map(vlen));
@@ -443,7 +450,7 @@ function layout(){
  const ties=[];
  vis.forEach(v=>{let p=null;meas.forEach(M=>SEG[v][M.m].forEach(g=>{if(p&&p.tie&&g.i===p.i)ties.push([p,g]);p=g}))});
  const CM=meas[curM];
- return{W,H:yA+T*0.5,T,S,mlen,vis,nM,sys,meas,SEG,cols,beams,ties,av,curX:CM.acx,curSys:CM.j,curM};
+ return{capped:T>=Tmax-0.01,W,H:yA+T*0.5,T,S,mlen,vis,nM,sys,meas,SEG,cols,beams,ties,av,curX:CM.acx,curSys:CM.j,curM};
 }
 function beam(gr,mid,T){
  let ab=0,be=0;gr.forEach(g=>{ab=Math.max(ab,g.sHi-mid);be=Math.max(be,mid-g.sLo)});
@@ -995,6 +1002,17 @@ $('#composer').oninput=e=>{song.composer=e.target.value;save()};
 $('#gear').onclick=()=>{syncControls();$('#set').showModal()};
 $('#keySel').innerHTML=[0,1,-1,2,-2,3,-3,4,-4,5,-5,6,-6,7,-7].flatMap(k=>['maj','min'].map(md=>`<option value="${k}:${md}">${keyName(k,md)}（${keyMark(k)}）</option>`)).join('');
 $('#keySel').onchange=e=>{const[k,md]=e.target.value.split(':');setKey(+k,md)};
+const ZS=[0.6,0.75,0.9,1,1.15,1.3,1.5,1.75,2];
+function setZoom(z){
+ z=clamp(Math.round(z*100)/100,0.6,2);if(z===ui.zoom)return;
+ const r=svg.getBoundingClientRect(),f=r.height?clamp((innerHeight/2-r.top)/r.height,0,1):0;
+ ui.zoom=z;prefsSave();render();
+ const r2=svg.getBoundingClientRect();scrollTo({top:Math.max(0,scrollY+r2.top+f*r2.height-innerHeight/2)});
+}
+$('#zIn').onclick=()=>{const n=ZS.find(z=>z>ui.zoom+0.001);if(n&&!L.capped)setZoom(n)};
+$('#zOut').onclick=()=>{const n=[...ZS].reverse().find(z=>z<ui.zoom-0.001);if(n)setZoom(n)};
+$('#zRes').onclick=()=>setZoom(1);
+let wAcc=0;svg.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();wAcc+=e.deltaY;if(Math.abs(wAcc)>=40){const s=wAcc<0?1:-1;wAcc=0;if(s>0&&L.capped)return;setZoom(clamp(ui.zoom*(s>0?1.1:1/1.1),0.6,2))}},{passive:false});
 $('#keyChip').onclick=()=>{syncControls();$('#set').showModal();$('#keySel').focus()};
 $$('[data-b]').forEach(b=>b.onclick=()=>{const n=+b.dataset.b;if(n===song.beats)return;pushHist();song.beats=n;syncControls();render();save()});
 $('#grand').onchange=e=>{pushHist();song.grand=e.target.checked;if(!song.grand)ui.voice='R';ui.sel=null;render();save()};
@@ -1020,6 +1038,7 @@ function syncPal(){
  $('#names').setAttribute('aria-pressed',String(ui.names));$('#color').setAttribute('aria-pressed',String(ui.color));
  const tg=target(),te=tg&&song.voices[tg.v][tg.i],rc=rangeCount(ui.range);$('#up').disabled=$('#down').disabled=!rc&&(!te||!!te.r);$('#del').disabled=!rc&&!te;
  $('#rng').setAttribute('aria-pressed',String(ui.rmode));
+ $('#zRes').textContent=Math.round(ui.zoom*100)+'%';$('#zIn').disabled=ui.zoom>=2||L.capped;$('#zOut').disabled=ui.zoom<=0.6;
  const rb=$('#rbar');rb.hidden=!rc;if(rc)$('#rbarN').textContent=rc+'こ 選んだよ';placeFloat();
 }
 function syncControls(){

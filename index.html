@@ -327,7 +327,7 @@ const SK='onpu-note-song-v1',PK='onpu-note-prefs-v1';
 const midiOf=n=>12*(Math.floor(n.s/7)+1)+PC[n.s%7]+(n.a||0);
 const sortP=p=>p.sort((x,y)=>x.s-y.s);
 const SHM=[[0,0],[0,1],[1,0],[1,1],[2,0],[3,0],[3,1],[4,0],[4,1],[5,0],[5,1],[6,0]],FLM=[[0,0],[1,-1],[1,0],[2,-1],[2,0],[3,0],[4,-1],[4,0],[5,-1],[5,0],[6,-1],[6,0]];
-const ui={zoom:1,dur:4,dot:false,acc:null,chord:false,rmode:false,range:null,anchor:null,rend:null,voice:'R',cur:{R:0,L:0},sel:null,flash:null,names:true,color:false,write:true,split:true,mon:true,flat:false,kbOpen:true,midi:false};
+const ui={met:false,zoom:1,dur:4,dot:false,acc:null,chord:false,rmode:false,range:null,anchor:null,rend:null,voice:'R',cur:{R:0,L:0},sel:null,flash:null,names:true,color:false,write:true,split:true,mon:true,flat:false,kbOpen:true,midi:false};
 const KS=(()=>{const so=[3,0,4,1,5,2,6],fo=[6,2,5,1,4,0,3],o=[];for(let k=-7;k<=7;k++){const a=[0,0,0,0,0,0,0];if(k>0)so.slice(0,k).forEach(l=>a[l]=1);else fo.slice(0,-k).forEach(l=>a[l]=-1);o.push(a)}return o})();
 const KSS=[38,35,39,36,33,37,34],KSF=[34,37,33,36,32,35,31];
 const KEYN={0:['ハ長調','イ短調'],1:['ト長調','ホ短調'],2:['ニ長調','ロ短調'],3:['イ長調','嬰ヘ短調'],4:['ホ長調','嬰ハ短調'],5:['ロ長調','嬰ト短調'],6:['嬰ヘ長調','嬰ニ短調'],7:['嬰ハ長調','嬰イ短調'],'-1':['ヘ長調','ニ短調'],'-2':['変ロ長調','ト短調'],'-3':['変ホ長調','ハ短調'],'-4':['変イ長調','ヘ短調'],'-5':['変ニ長調','変ロ短調'],'-6':['変ト長調','変ホ短調'],'-7':['変ハ長調','変イ短調']};
@@ -342,7 +342,7 @@ const voiceFor=m=>song.grand?(ui.split?(m>=60?'R':'L'):ui.voice):'R';
 let song=null,hist=[],fut=[],L=null,drag=null,saveT=0;
 
 /* ---------- storage ---------- */
-const PREFS=['names','color','write','split','mon','flat','kbOpen','midi'];
+const PREFS=['names','color','write','split','mon','flat','kbOpen','midi','met'];
 function prefsLoad(){try{const p=JSON.parse(localStorage.getItem(PK)||'{}');for(const k of PREFS)if(typeof p[k]==='boolean')ui[k]=p[k];if(typeof p.zoom==='number')ui.zoom=clamp(p.zoom,0.6,2)}catch(e){}}
 function prefsSave(){try{const p={};for(const k of PREFS)p[k]=ui[k];p.zoom=ui.zoom;localStorage.setItem(PK,JSON.stringify(p))}catch(e){}}
 function clean(o){
@@ -835,7 +835,7 @@ function playStart(){
  if(!evs.some(e=>e.ms))return toast('まず音符を書いてね');
  evs.sort((a,b)=>a.s-b.s);
  PL={t0:ac.currentTime+0.15,tempo:song.tempo,evs,idx:0,end:Math.max(...evs.map(e=>e.e)),nodes:[],on:new Set(),keys:new Set()};
- if(MET.on)metAlign();
+ metRun();
  PL.timer=setInterval(sched,25);sched();PL.raf=requestAnimationFrame(frame);syncPlay();
 }
 function sched(){if(!PL)return;const now=AC.currentTime-PL.t0;while(PL.idx<PL.evs.length&&PL.evs[PL.idx].s<now+0.25){const e=PL.evs[PL.idx++];if(!e.ms)continue;const vel=(e.v==='R'?0.85:0.68)/Math.sqrt(e.ms.length);for(const m of e.ms)PL.nodes.push({n:tone(m,PL.t0+e.s,Math.max(0.05,e.e-e.s-0.035),vel),end:e.e})}PL.nodes=PL.nodes.filter(x=>x.end>now-1)}
@@ -851,36 +851,39 @@ function frame(){
  if(now>PL.end+0.25)playStop();else PL.raf=requestAnimationFrame(frame);
 }
 function playStop(){
- if(!PL)return;clearInterval(PL.timer);cancelAnimationFrame(PL.raf);
+ if(!PL)return;metHalt();clearInterval(PL.timer);cancelAnimationFrame(PL.raf);
  for(const x of PL.nodes)x.n&&x.n.release(0);
  $$('#score .on').forEach(el=>el.classList.remove('on'));for(const m of PL.keys)keyEl[m]&&keyEl[m].classList.remove('pl');
  PL=null;syncPlay();
 }
-/* ---------- metronome ---------- */
-const MET={on:false,next:0,beat:0,timer:0,nodes:[]};
+/* ---------- metronome (plays only with playback) ---------- */
+const MET={next:0,beat:0,timer:0,nodes:[]};
 function tick(t,acc){
  const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=acc?1760:1250;
  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(acc?0.45:0.3,t+0.002);g.gain.exponentialRampToValueAtTime(0.0001,t+0.06);
  o.connect(g);g.connect(OUT);o.start(t);o.stop(t+0.08);MET.nodes.push({o,t});
- setTimeout(()=>{if(!MET.on)return;const b=$('#met');b.classList.remove('tick','acc');void b.offsetWidth;b.classList.add(acc?'acc':'tick');setTimeout(()=>b.classList.remove('tick','acc'),110)},Math.max(0,(t-AC.currentTime)*1000));
+ setTimeout(()=>{if(!ui.met||!PL)return;const b=$('#met');b.classList.remove('tick','acc');void b.offsetWidth;b.classList.add(acc?'acc':'tick');setTimeout(()=>b.classList.remove('tick','acc'),110)},Math.max(0,(t-AC.currentTime)*1000));
 }
 function metSched(){
- if(!MET.on||!AC)return;const spq=60/(PL?PL.tempo:song.tempo);
+ if(!ui.met||!PL||!AC)return;const spq=60/PL.tempo;
  while(MET.next<AC.currentTime+0.15){tick(MET.next,MET.beat===0);MET.next+=spq;MET.beat=(MET.beat+1)%song.beats}
  MET.nodes=MET.nodes.filter(n=>n.t>AC.currentTime-0.2);
 }
-function metAlign(){
- const now=AC.currentTime;for(const n of MET.nodes)if(n.t>now)try{n.o.stop(now)}catch(e){}
- MET.nodes=[];
- if(PL){const spq=60/PL.tempo,k=Math.max(0,Math.ceil((now+0.02-PL.t0)/spq));MET.next=PL.t0+k*spq;MET.beat=k%song.beats}
- else{MET.next=now+0.06;MET.beat=0}
- metSched();
+function metRun(){
+ if(!ui.met||!PL||!AC)return;clearInterval(MET.timer);
+ const spq=60/PL.tempo,k=Math.max(0,Math.ceil((AC.currentTime+0.02-PL.t0)/spq));MET.next=PL.t0+k*spq;MET.beat=k%song.beats;
+ MET.timer=setInterval(metSched,25);metSched();
+}
+function metHalt(){
+ clearInterval(MET.timer);MET.timer=0;const now=AC?AC.currentTime:0;for(const n of MET.nodes)if(n.t>now)try{n.o.stop(now)}catch(e){}
+ MET.nodes=[];$('#met').classList.remove('tick','acc');
 }
 function toggleMet(){
- if(MET.on){MET.on=false;clearInterval(MET.timer);const now=AC?AC.currentTime:0;for(const n of MET.nodes)if(n.t>now)try{n.o.stop(now)}catch(e){}MET.nodes=[]}
- else{if(!audio())return;MET.on=true;clearInterval(MET.timer);MET.timer=setInterval(metSched,25);metAlign()}
- const b=$('#met');b.setAttribute('aria-pressed',String(MET.on));b.classList.remove('tick','acc');
+ ui.met=!ui.met;prefsSave();syncMet();
+ if(!ui.met){metHalt();toast('再生のとき、メトロノームは鳴らさないよ');return}
+ if(PL)metRun();else toast('再生するとき、メトロノームも一緒に鳴るよ');
 }
+function syncMet(){$('#met').setAttribute('aria-pressed',String(ui.met))}
 $('#met').onclick=toggleMet;
 function syncPlay(){const tx=PL?'停止':'再生',ic=PL?'M4 4h12v12H4z':'M5 3l12 7-12 7z';$('#playTx').textContent=tx;$('#playIc').setAttribute('d',ic);$('#fabTx').textContent=tx;$('#fabIc').setAttribute('d',ic);$('#fab').setAttribute('aria-label',tx)}
 $('#play').onclick=$('#fab').onclick=()=>PL?playStop():playStart();
@@ -1095,7 +1098,7 @@ function syncControls(){
  $('#grand').checked=song.grand;$('#split').checked=ui.split;$('#mon').checked=ui.mon;$('#flat').checked=ui.flat;
  $('#write').setAttribute('aria-pressed',String(ui.write));$('#write').textContent=ui.write?'書き込み ON':'書き込み OFF';
  $('#kb').classList.toggle('closed',!ui.kbOpen);$('#kbt').textContent=ui.kbOpen?'隠す':'出す';
- kin.classList.toggle('nn',!ui.names);
+ kin.classList.toggle('nn',!ui.names);syncMet();
 }
 let toastT=0;function toast(s){const t=$('#toast');t.textContent=s;t.style.bottom=($('#kb').offsetHeight+16+($('#rbar').hidden?0:64))+'px';t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2800)}
 

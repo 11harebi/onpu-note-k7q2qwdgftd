@@ -29,6 +29,10 @@ button,input{font:inherit}
 .btn[aria-pressed=true]{background:var(--on);color:var(--onInk)}
 #play{background:var(--acc);color:#fff;font-size:20px;padding:6px 22px;min-width:136px;display:inline-flex;gap:8px;align-items:center;justify-content:center}
 #play svg{width:18px;height:18px;fill:currentColor}
+#met{display:inline-flex;align-items:center;gap:6px;transition:box-shadow .06s}
+#met svg{width:22px;height:22px}
+#met.tick{box-shadow:0 0 0 4px #fff}
+#met.acc{box-shadow:0 0 0 5px var(--acc)}
 .tempo{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:800}
 .tempo input{width:130px;accent-color:var(--on)}
 .tempo output{min-width:3ch;font-size:18px}
@@ -51,6 +55,7 @@ button,input{font:inherit}
  <div class="ctl">
  <button id="play" class="btn" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path id="playIc" d="M5 3l12 7-12 7z"/></svg><span id="playTx">再生</span></button>
  <label class="tempo" for="tempo"><span>ゆっくり</span><input id="tempo" type="range" min="40" max="200" step="2" value="100"><span>速い</span><output id="bpm">100</output></label>
+ <button id="met" class="btn" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 2.5h7l4 18h-15z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M5.2 16.5h13.6" stroke="currentColor" stroke-width="2"/><path d="M12 16.5L17.3 6.2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="15.5" cy="10" r="1.9" fill="currentColor"/></svg><span>メトロノーム</span></button>
  <div class="seg" id="inst" role="group" aria-label="楽器">
   <button class="btn" type="button" data-inst="piano">ピアノ</button>
   <button class="btn" type="button" data-inst="box">オルゴール</button>
@@ -261,6 +266,7 @@ dialog::backdrop{background:rgb(10 16 50/.55)}
   <dt>C D E F G A B</dt><dd>ド〜シを入力（前の音に近い高さ）</dd>
   <dt>Shift + C〜B</dt><dd>すぐ前の音符に音を重ねる（和音）</dd>
   <dt>W</dt><dd>和音モードのオン・オフ</dd>
+  <dt>M</dt><dd>メトロノームのオン・オフ</dd>
   <dt>1 2 4 8 6</dt><dd>全・2分・4分・8分・16分音符</dd>
   <dt>. ／ R</dt><dd>付点 ／ 休符を入れる</dd>
   <dt>↑ ↓</dt><dd>音の高さを変える（Shift で1オクターブ）</dd>
@@ -828,7 +834,8 @@ function playStart(){
  vis.forEach(v=>{let t=0;song.voices[v].forEach((e,i)=>{evs.push({v,i,ms:e.r?null:e.p.map(midiOf),s:t*spb,e:(t+e.d)*spb});t+=e.d})});
  if(!evs.some(e=>e.ms))return toast('まず音符を書いてね');
  evs.sort((a,b)=>a.s-b.s);
- PL={t0:ac.currentTime+0.15,evs,idx:0,end:Math.max(...evs.map(e=>e.e)),nodes:[],on:new Set(),keys:new Set()};
+ PL={t0:ac.currentTime+0.15,tempo:song.tempo,evs,idx:0,end:Math.max(...evs.map(e=>e.e)),nodes:[],on:new Set(),keys:new Set()};
+ if(MET.on)metAlign();
  PL.timer=setInterval(sched,25);sched();PL.raf=requestAnimationFrame(frame);syncPlay();
 }
 function sched(){if(!PL)return;const now=AC.currentTime-PL.t0;while(PL.idx<PL.evs.length&&PL.evs[PL.idx].s<now+0.25){const e=PL.evs[PL.idx++];if(!e.ms)continue;const vel=(e.v==='R'?0.85:0.68)/Math.sqrt(e.ms.length);for(const m of e.ms)PL.nodes.push({n:tone(m,PL.t0+e.s,Math.max(0.05,e.e-e.s-0.035),vel),end:e.e})}PL.nodes=PL.nodes.filter(x=>x.end>now-1)}
@@ -849,6 +856,32 @@ function playStop(){
  $$('#score .on').forEach(el=>el.classList.remove('on'));for(const m of PL.keys)keyEl[m]&&keyEl[m].classList.remove('pl');
  PL=null;syncPlay();
 }
+/* ---------- metronome ---------- */
+const MET={on:false,next:0,beat:0,timer:0,nodes:[]};
+function tick(t,acc){
+ const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=acc?1760:1250;
+ g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(acc?0.45:0.3,t+0.002);g.gain.exponentialRampToValueAtTime(0.0001,t+0.06);
+ o.connect(g);g.connect(OUT);o.start(t);o.stop(t+0.08);MET.nodes.push({o,t});
+ setTimeout(()=>{if(!MET.on)return;const b=$('#met');b.classList.remove('tick','acc');void b.offsetWidth;b.classList.add(acc?'acc':'tick');setTimeout(()=>b.classList.remove('tick','acc'),110)},Math.max(0,(t-AC.currentTime)*1000));
+}
+function metSched(){
+ if(!MET.on||!AC)return;const spq=60/(PL?PL.tempo:song.tempo);
+ while(MET.next<AC.currentTime+0.15){tick(MET.next,MET.beat===0);MET.next+=spq;MET.beat=(MET.beat+1)%song.beats}
+ MET.nodes=MET.nodes.filter(n=>n.t>AC.currentTime-0.2);
+}
+function metAlign(){
+ const now=AC.currentTime;for(const n of MET.nodes)if(n.t>now)try{n.o.stop(now)}catch(e){}
+ MET.nodes=[];
+ if(PL){const spq=60/PL.tempo,k=Math.max(0,Math.ceil((now+0.02-PL.t0)/spq));MET.next=PL.t0+k*spq;MET.beat=k%song.beats}
+ else{MET.next=now+0.06;MET.beat=0}
+ metSched();
+}
+function toggleMet(){
+ if(MET.on){MET.on=false;clearInterval(MET.timer);const now=AC?AC.currentTime:0;for(const n of MET.nodes)if(n.t>now)try{n.o.stop(now)}catch(e){}MET.nodes=[]}
+ else{if(!audio())return;MET.on=true;clearInterval(MET.timer);MET.timer=setInterval(metSched,25);metAlign()}
+ const b=$('#met');b.setAttribute('aria-pressed',String(MET.on));b.classList.remove('tick','acc');
+}
+$('#met').onclick=toggleMet;
 function syncPlay(){const tx=PL?'停止':'再生',ic=PL?'M4 4h12v12H4z':'M5 3l12 7-12 7z';$('#playTx').textContent=tx;$('#playIc').setAttribute('d',ic);$('#fabTx').textContent=tx;$('#fabIc').setAttribute('d',ic);$('#fab').setAttribute('aria-label',tx)}
 $('#play').onclick=$('#fab').onclick=()=>PL?playStop():playStart();
 function placeFloat(){const kb=$('#kb').offsetHeight,rb=$('#rbar'),narrow=innerWidth<720,fb=kb+14+(!rb.hidden&&narrow?rb.offsetHeight+10:0);$('#fab').style.bottom=fb+'px';$('#fzoom').style.bottom=(fb+($('#fab').hidden?0:78))+'px';if(!rb.hidden)rb.style.bottom=(kb+14)+'px'}
@@ -1075,7 +1108,7 @@ document.addEventListener('keydown',e=>{
  if(mod&&k.toLowerCase()==='a'){e.preventDefault();selectAll();return}
  if(mod||e.altKey)return;
  const act={' ':()=>PL?playStop():playStart(),ArrowLeft:()=>e.shiftKey?extendRange(-1):moveSel(-1),ArrowRight:()=>e.shiftKey?extendRange(1):moveSel(1),ArrowUp:()=>shiftPitch(e.shiftKey?7:1),ArrowDown:()=>shiftPitch(e.shiftKey?-7:-1),Backspace:()=>ui.range?delRange():del(),Delete:()=>ui.range?delRange():del(),
-  '1':()=>setDur(16),'2':()=>setDur(8),'4':()=>setDur(4),'8':()=>setDur(2),'6':()=>setDur(1),'.':toggleDot,r:insertRest,'0':insertRest,w:toggleChord,'#':()=>setAcc(1),'-':()=>setAcc(-1),'=':()=>setAcc(0),Escape:()=>{if(ui.range||ui.rmode)exitRange();else ui.sel=null;render()}}[k];
+  '1':()=>setDur(16),'2':()=>setDur(8),'4':()=>setDur(4),'8':()=>setDur(2),'6':()=>setDur(1),'.':toggleDot,r:insertRest,'0':insertRest,w:toggleChord,m:toggleMet,'#':()=>setAcc(1),'-':()=>setAcc(-1),'=':()=>setAcc(0),Escape:()=>{if(ui.range||ui.rmode)exitRange();else ui.sel=null;render()}}[k];
  if(act){e.preventDefault();audio();act();return}
  if(/^[a-gA-G]$/.test(k)){e.preventDefault();audio();letter(k.toLowerCase(),e.shiftKey)}
 });

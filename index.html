@@ -167,13 +167,19 @@ main{padding:14px 16px 28px}
 @media (max-height:760px){.kin{height:84px}.kbh{margin-bottom:4px}.kbh .btn{min-height:34px}.kb>div{padding-top:4px;padding-bottom:6px}}
 #midi{max-width:min(420px,100%);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (max-width:600px){.kb>div{padding:6px 8px 8px}.kbh b{display:none}.kin{height:96px}.kbh .btn{padding:4px 10px}#midi{max-width:150px}}
-#toast{position:fixed;left:50%;bottom:190px;transform:translate(-50%,20px);background:#1d2342;color:#fff;padding:10px 18px;border-radius:999px;font-weight:800;font-size:15px;opacity:0;pointer-events:none;transition:.25s;z-index:20;max-width:calc(100% - 32px);text-align:center}
-#toast.show{opacity:1;transform:translate(-50%,0)}
-#rbar{position:fixed;left:50%;transform:translateX(-50%);z-index:19;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 8px;background:#1d2342;color:#fff;padding:7px 8px 7px 16px;border-radius:26px;box-shadow:0 8px 24px rgb(0 0 40/.35);font-weight:800;max-width:calc(100% - 16px)}
+#toast{position:fixed;left:16px;right:16px;margin-inline:auto;width:fit-content;bottom:190px;transform:translateY(20px);background:#1d2342;color:#fff;padding:10px 18px;border-radius:999px;font-weight:800;font-size:15px;opacity:0;pointer-events:none;transition:.25s;z-index:20;max-width:calc(100% - 32px);text-align:center}
+#toast.show{opacity:1;transform:translateY(0)}
+#rbar{position:fixed;left:8px;right:8px;margin-inline:auto;width:fit-content;z-index:19;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 8px;background:#1d2342;color:#fff;padding:7px 8px 7px 16px;border-radius:26px;box-shadow:0 8px 24px rgb(0 0 40/.35);font-weight:800;max-width:calc(100% - 16px)}
 #rbar[hidden]{display:none}
 #rbar .btn{min-height:40px;box-shadow:none}
 #rbar .del{background:var(--acc);color:#fff}
+@media (max-width:600px){#rbar{padding:6px 6px 6px 12px;gap:6px}#rbar .btn{padding:4px 10px;font-size:14px;min-height:38px}#rbarN{font-size:14px}}
 body.rmode #score{cursor:crosshair}
+#fab{position:fixed;right:max(16px,calc((100% - 1272px)/2 + 16px));z-index:18;width:68px;height:68px;border-radius:50%;border:0;background:var(--acc);color:#fff;font:800 13px/1 var(--f);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;box-shadow:0 6px 18px rgb(0 0 40/.38);cursor:pointer;transition:transform .12s}
+#fab svg{width:22px;height:22px;fill:currentColor}
+#fab[hidden]{display:none}
+#fab:active{transform:scale(.93)}
+#fab:focus-visible{outline:3px solid var(--on);outline-offset:3px}
 </style>
 <section class="kb" id="kb" aria-label="鍵盤"><div>
  <div class="kbh"><b>けんばん</b>
@@ -184,6 +190,7 @@ body.rmode #score{cursor:crosshair}
  <div class="keys" id="keys"><div class="kin" id="kin"></div></div>
 </div></section>
 <div id="toast" role="status" aria-live="polite"></div>
+<button id="fab" type="button" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path id="fabIc" d="M5 3l12 7-12 7z"/></svg><span id="fabTx">きく</span></button>
 <div id="rbar" hidden><span id="rbarN"></span><button class="btn del" id="rDel" type="button">けす</button><button class="btn" id="rRest" type="button">やすみにする</button><button class="btn" id="rOff" type="button">やめる</button></div>
 
 <style>
@@ -806,8 +813,11 @@ function playStop(){
  $$('#score .on').forEach(el=>el.classList.remove('on'));for(const m of PL.keys)keyEl[m]&&keyEl[m].classList.remove('pl');
  PL=null;syncPlay();
 }
-function syncPlay(){$('#playTx').textContent=PL?'とめる':'きく';$('#playIc').setAttribute('d',PL?'M4 4h12v12H4z':'M5 3l12 7-12 7z')}
-$('#play').onclick=()=>PL?playStop():playStart();
+function syncPlay(){const tx=PL?'とめる':'きく',ic=PL?'M4 4h12v12H4z':'M5 3l12 7-12 7z';$('#playTx').textContent=tx;$('#playIc').setAttribute('d',ic);$('#fabTx').textContent=tx;$('#fabIc').setAttribute('d',ic);$('#fab').setAttribute('aria-label',tx)}
+$('#play').onclick=$('#fab').onclick=()=>PL?playStop():playStart();
+function placeFloat(){const kb=$('#kb').offsetHeight,rb=$('#rbar'),narrow=innerWidth<720;$('#fab').style.bottom=(kb+14+(!rb.hidden&&narrow?rb.offsetHeight+10:0))+'px';if(!rb.hidden)rb.style.bottom=(kb+14)+'px'}
+try{new IntersectionObserver(es=>{for(const en of es)$('#fab').hidden=en.isIntersecting},{rootMargin:`-${$('.pal').offsetHeight+4}px 0px 0px 0px`,threshold:0.5}).observe($('#play'))}catch(e){$('#fab').hidden=false}
+new ResizeObserver(placeFloat).observe($('#kb'));addEventListener('resize',placeFloat);
 
 /* ---------- MIDI file write ---------- */
 const enc=s=>[...new TextEncoder().encode(s)];
@@ -987,7 +997,7 @@ function syncPal(){
  $('#names').setAttribute('aria-pressed',String(ui.names));$('#color').setAttribute('aria-pressed',String(ui.color));
  const tg=target(),te=tg&&song.voices[tg.v][tg.i],rc=rangeCount(ui.range);$('#up').disabled=$('#down').disabled=!rc&&(!te||!!te.r);$('#del').disabled=!rc&&!te;
  $('#rng').setAttribute('aria-pressed',String(ui.rmode));
- const rb=$('#rbar');rb.hidden=!rc;if(rc){$('#rbarN').textContent=rc+'こ 選んだよ';rb.style.bottom=($('#kb').offsetHeight+14)+'px'}
+ const rb=$('#rbar');rb.hidden=!rc;if(rc)$('#rbarN').textContent=rc+'こ 選んだよ';placeFloat();
 }
 function syncControls(){
  $('#tempo').value=song.tempo;$('#bpm').textContent=song.tempo;

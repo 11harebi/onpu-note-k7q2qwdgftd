@@ -1,6 +1,6 @@
 // おんぷノート service worker: works offline after the first visit.
 // The page itself is fetched from the network first (so updates arrive right away) and falls back to the cache offline.
-const CACHE = 'onpu-note-v2';
+const CACHE = 'onpu-note-v3';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png', './favicon-32.png'];
 const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 

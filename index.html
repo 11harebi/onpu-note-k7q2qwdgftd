@@ -191,6 +191,13 @@ body.rmode #score{cursor:crosshair}
 #fab{position:fixed;right:max(16px,calc((100% - 1272px)/2 + 16px));z-index:18;width:68px;height:68px;border-radius:50%;border:0;background:var(--acc);color:#fff;font:800 13px/1 var(--f);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;box-shadow:0 6px 18px rgb(0 0 40/.38);cursor:pointer;transition:transform .12s}
 #fab svg{width:22px;height:22px;fill:currentColor}
 #fab[hidden]{display:none}
+#fzoom{position:fixed;right:max(24px,calc((100% - 1272px)/2 + 24px));z-index:18;width:52px;display:flex;flex-direction:column;align-items:stretch;background:var(--chip);border-radius:26px;padding:3px;box-shadow:0 6px 18px rgb(0 0 40/.3)}
+#fzoom[hidden]{display:none}
+#fzoom button{border:0;background:transparent;color:var(--chipInk);font:800 20px/1 var(--f);height:42px;border-radius:21px;cursor:pointer;padding:0}
+#fzoom #fzRes{font-size:12px;height:30px}
+#fzoom button:active:not(:disabled){background:var(--band)}
+#fzoom button:disabled{opacity:.3;cursor:default}
+#fzoom button:focus-visible{outline:3px solid var(--acc);outline-offset:-2px}
 #fab:active{transform:scale(.93)}
 #fab:focus-visible{outline:3px solid var(--on);outline-offset:3px}
 </style>
@@ -203,6 +210,7 @@ body.rmode #score{cursor:crosshair}
  <div class="keys" id="keys"><div class="kin" id="kin"></div></div>
 </div></section>
 <div id="toast" role="status" aria-live="polite"></div>
+<div id="fzoom" role="group" aria-label="楽譜の大きさ" hidden><button type="button" id="fzIn" aria-label="大きくする">＋</button><button type="button" id="fzRes" aria-label="元の大きさにもどす">100%</button><button type="button" id="fzOut" aria-label="小さくする">−</button></div>
 <button id="fab" type="button" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path id="fabIc" d="M5 3l12 7-12 7z"/></svg><span id="fabTx">再生</span></button>
 <div id="rbar" hidden><span id="rbarN"></span><button class="btn del" id="rDel" type="button">消す</button><button class="btn" id="rRest" type="button">休符にする</button><button class="btn" id="rOff" type="button">やめる</button></div>
 
@@ -843,8 +851,10 @@ function playStop(){
 }
 function syncPlay(){const tx=PL?'停止':'再生',ic=PL?'M4 4h12v12H4z':'M5 3l12 7-12 7z';$('#playTx').textContent=tx;$('#playIc').setAttribute('d',ic);$('#fabTx').textContent=tx;$('#fabIc').setAttribute('d',ic);$('#fab').setAttribute('aria-label',tx)}
 $('#play').onclick=$('#fab').onclick=()=>PL?playStop():playStart();
-function placeFloat(){const kb=$('#kb').offsetHeight,rb=$('#rbar'),narrow=innerWidth<720;$('#fab').style.bottom=(kb+14+(!rb.hidden&&narrow?rb.offsetHeight+10:0))+'px';if(!rb.hidden)rb.style.bottom=(kb+14)+'px'}
-try{new IntersectionObserver(es=>{for(const en of es)$('#fab').hidden=en.isIntersecting},{rootMargin:`-${$('.pal').offsetHeight+4}px 0px 0px 0px`,threshold:0.5}).observe($('#play'))}catch(e){$('#fab').hidden=false}
+function placeFloat(){const kb=$('#kb').offsetHeight,rb=$('#rbar'),narrow=innerWidth<720,fb=kb+14+(!rb.hidden&&narrow?rb.offsetHeight+10:0);$('#fab').style.bottom=fb+'px';$('#fzoom').style.bottom=(fb+($('#fab').hidden?0:78))+'px';if(!rb.hidden)rb.style.bottom=(kb+14)+'px'}
+let fzT=0;function syncFloat(){$('#fzoom').hidden=$('#fab').hidden&&Date.now()-fzT>1800;placeFloat()}
+try{new IntersectionObserver(es=>{for(const en of es)$('#fab').hidden=en.isIntersecting;syncFloat()},{rootMargin:`-${$('.pal').offsetHeight+4}px 0px 0px 0px`,threshold:0.5}).observe($('#play'))}catch(e){$('#fab').hidden=false;syncFloat()}
+$('#fzoom').addEventListener('click',()=>{fzT=Date.now();setTimeout(syncFloat,1900)},true);
 new ResizeObserver(placeFloat).observe($('#kb'));addEventListener('resize',placeFloat);
 
 /* ---------- MIDI file write ---------- */
@@ -1011,9 +1021,9 @@ function setZoom(z){
  ui.zoom=z;prefsSave();render();
  const r2=svg.getBoundingClientRect();scrollTo({top:Math.max(0,scrollY+r2.top+f*r2.height-innerHeight/2)});
 }
-$('#zIn').onclick=()=>{const n=ZS.find(z=>z>ui.zoom+0.001);if(n&&!L.capped)setZoom(n)};
-$('#zOut').onclick=()=>{const n=[...ZS].reverse().find(z=>z<ui.zoom-0.001);if(n)setZoom(n)};
-$('#zRes').onclick=()=>setZoom(1);
+$('#zIn').onclick=$('#fzIn').onclick=()=>{const n=ZS.find(z=>z>ui.zoom+0.001);if(n&&!L.capped)setZoom(n)};
+$('#zOut').onclick=$('#fzOut').onclick=()=>{const n=[...ZS].reverse().find(z=>z<ui.zoom-0.001);if(n)setZoom(n)};
+$('#zRes').onclick=$('#fzRes').onclick=()=>setZoom(1);
 let wAcc=0;svg.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();wAcc+=e.deltaY;if(Math.abs(wAcc)>=40){const s=wAcc<0?1:-1;wAcc=0;if(s>0&&L.capped)return;setZoom(clamp(ui.zoom*(s>0?1.1:1/1.1),0.6,2))}},{passive:false});
 $('#keyChip').onclick=()=>{syncControls();$('#set').showModal();$('#keySel').focus()};
 $$('[data-b]').forEach(b=>b.onclick=()=>{const n=+b.dataset.b;if(n===song.beats)return;pushHist();song.beats=n;syncControls();render();save()});
@@ -1040,7 +1050,7 @@ function syncPal(){
  $('#names').setAttribute('aria-pressed',String(ui.names));$('#color').setAttribute('aria-pressed',String(ui.color));
  const tg=target(),te=tg&&song.voices[tg.v][tg.i],rc=rangeCount(ui.range);$('#up').disabled=$('#down').disabled=!rc&&(!te||!!te.r);$('#del').disabled=!rc&&!te;
  $('#rng').setAttribute('aria-pressed',String(ui.rmode));
- $('#zRes').textContent=Math.round(ui.zoom*100)+'%';$('#zIn').disabled=ui.zoom>=2||L.capped;$('#zOut').disabled=ui.zoom<=0.6;
+ $('#zRes').textContent=$('#fzRes').textContent=Math.round(ui.zoom*100)+'%';$('#zIn').disabled=$('#fzIn').disabled=ui.zoom>=2||L.capped;$('#zOut').disabled=$('#fzOut').disabled=ui.zoom<=0.6;
  const rb=$('#rbar');rb.hidden=!rc;if(rc)$('#rbarN').textContent=rc+'個 選んだよ';placeFloat();
 }
 function syncControls(){

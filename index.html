@@ -13,6 +13,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#4b82ea,#121a3f);--bar:light-dark(#3a6dd4,#0c1331);--paper:light-dark(#fff,#1b2452);--ink:light-dark(#1d2342,#eef1fb);--mute:light-dark(#5f6889,#a5aed2);--chip:light-dark(#fff,#283372);--chipInk:light-dark(#213060,#eaeeff);--band:light-dark(rgb(255 200 40/.2),rgb(255 205 60/.09));--on:#ffd23f;--onInk:#2a1f00;--acc:#ff6a14;--hot:#f2337a;--f:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Zen Maru Gothic","BIZ UDPGothic",system-ui,sans-serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--f);overflow-x:clip}
 button,input{font:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -245,6 +246,10 @@ dialog::backdrop{background:rgb(10 16 50/.55)}
  <h3>調</h3>
  <select id="keySel" aria-label="調"></select>
  <p>調を変えると、♯・♭のついていない音符には新しい調の♯・♭がつきます（音符の場所はそのまま。「戻す」で元に戻せます）。</p>
+ <h3>保存する場所</h3>
+ <p id="dirInfo">保存先：ブラウザのダウンロードフォルダ</p>
+ <div class="row" id="dirBtns"><button class="btn" type="button" id="pickDir">フォルダを選ぶ</button><button class="btn" type="button" id="clearDir" hidden>ダウンロードフォルダに戻す</button></div>
+ <p id="dirNote" hidden></p>
  <h3>音</h3>
  <label class="sw"><input type="checkbox" id="bass">低い音を聞こえやすくする（ノートパソコンやタブレットの小さなスピーカー向け。ヘ音記号あたりの低い音に倍音を足して、少し大きくします）</label>
  <h3>拍子</h3>
@@ -288,7 +293,7 @@ dialog::backdrop{background:rgb(10 16 50/.55)}
 <dialog id="ask"><form method="dialog" class="dlg">
  <h2 id="askQ">新しく作る？</h2>
  <p id="askP">今の曲は消えるよ（「戻す」で元に戻せるよ）</p>
- <div class="foot"><button class="btn" value="no">やめる</button><button class="btn pri" value="yes" id="askY">始める</button></div>
+ <div class="foot"><button class="btn" value="no">やめる</button><button class="btn" value="alt" id="askA" hidden></button><button class="btn pri" value="yes" id="askY">始める</button></div>
 </form></dialog>
 
 <script>
@@ -938,6 +943,31 @@ function zip(name,data){
 }
 const inFrame=!!(window.claude&&typeof window.claude.use==='function');
 const dlP=inFrame?Promise.resolve().then(()=>window.claude.use('downloads')).catch(()=>null):null;
+const canFS=!inFrame&&typeof window.showDirectoryPicker==='function';
+let saveDir=null;
+const kv=(()=>{let p=null;const db=()=>p||(p=new Promise((res,rej)=>{const r=indexedDB.open('onpu-note',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
+ const run=(mode,fn)=>db().then(d=>new Promise((res,rej)=>{const tx=d.transaction('kv',mode),st=tx.objectStore('kv'),q=fn(st);tx.oncomplete=()=>res(q&&q.result);tx.onerror=()=>rej(tx.error)}));
+ return{get:k=>run('readonly',s=>s.get(k)),set:(k,v)=>run('readwrite',s=>s.put(v,k)),del:k=>run('readwrite',s=>s.delete(k))}})();
+function syncDir(){
+ $('#dirInfo').textContent=saveDir?'保存先：「'+saveDir.name+'」フォルダ':'保存先：ブラウザのダウンロードフォルダ';
+ $('#clearDir').hidden=!saveDir;$('#dirBtns').hidden=!canFS;
+ const n=$('#dirNote');n.hidden=canFS;n.textContent=inFrame?'Claudeの画面の中では保存先を選べません（ブラウザのダウンロードの設定に従います）。GitHub Pages版をパソコンのChromeかEdgeで開くと、保存するフォルダを選べます。':'このブラウザでは保存するフォルダを選べません。保存したファイルはダウンロードフォルダに入ります（パソコンのChromeかEdgeなら選べます）。';
+}
+$('#pickDir').onclick=async()=>{try{const h=await window.showDirectoryPicker({id:'onpu-note-save',mode:'readwrite',startIn:saveDir||'music'});saveDir=h;syncDir();toast('「'+h.name+'」フォルダに保存するよ');try{await kv.set('saveDir',h)}catch(e){}}catch(e){if(e&&e.name!=='AbortError')toast('フォルダを選べなかった……')}};
+$('#clearDir').onclick=async()=>{saveDir=null;syncDir();$('#pickDir').focus();try{await kv.del('saveDir')}catch(e){}toast('ダウンロードフォルダに保存するよ')};
+if(canFS)kv.get('saveDir').then(h=>{if(h&&h.kind==='directory'){saveDir=h;syncDir()}}).catch(()=>{});
+async function saveToDir(base,bytes){
+ if((await saveDir.queryPermission({mode:'readwrite'}))!=='granted'&&(await saveDir.requestPermission({mode:'readwrite'}))!=='granted')throw new Error('permission');
+ const has=async n=>{try{await saveDir.getFileHandle(n);return true}catch(e){return false}};
+ let name=base+'.mid';
+ if(await has(name)){
+  const c=await choose('同じ名前のファイルがあるよ','「'+saveDir.name+'」フォルダに「'+name+'」がもうあるよ。どうする？','別の名前で保存','上書きする');
+  if(c==='no')return toast('保存をやめたよ');
+  if(c==='alt'){let k=2;while(await has(base+' '+k+'.mid'))k++;name=base+' '+k+'.mid'}
+ }
+ const fh=await saveDir.getFileHandle(name,{create:true}),w=await fh.createWritable();await w.write(bytes);await w.close();
+ toast('「'+saveDir.name+'」に「'+name+'」を保存したよ！');
+}
 async function saveMidi(){
  const bytes=buildMidi(),base=(song.title||'').replace(/[^\p{L}\p{N} ._-]/gu,'').replace(/\s+/g,' ').trim().slice(0,40)||'kyoku';
  if(dlP){
@@ -948,6 +978,7 @@ async function saveMidi(){
   catch(err){const c=err&&err.code;toast(c==='declined'?'保存をやめたよ':c==='rate_limited'?'少し待ってから、もう一度押してね':'保存できなかった……')}
   return;
  }
+ if(saveDir&&canFS){try{return await saveToDir(base,bytes)}catch(err){if(err&&err.name==='AbortError')return;toast('フォルダに保存できなかったので、ダウンロードフォルダに保存するね')}}
  const url=URL.createObjectURL(new Blob([bytes],{type:'audio/midi'})),a=document.createElement('a');
  a.href=url;a.download=base+'.mid';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);
  toast('MIDIファイルを保存したよ！');
@@ -1025,7 +1056,15 @@ function importMidi(buf,fname){
  toast(['読み込んだよ！',...new Set(msg)].join(' ／ '));
 }
 async function readFile(f){try{importMidi(await f.arrayBuffer(),f.name)}catch(err){console.error(err);toast('読み込めなかった……MIDIファイルかな？')}}
-$('#open').onclick=()=>$('#file').click();
+$('#open').onclick=async()=>{
+ if(canFS&&typeof window.showOpenFilePicker==='function'){
+  const types=[{description:'MIDIファイル',accept:{'audio/midi':['.mid','.midi']}}];
+  try{const[h]=await window.showOpenFilePicker(saveDir?{startIn:saveDir,types}:{id:'onpu-note-save',startIn:'music',types});readFile(await h.getFile())}
+  catch(e){if(e&&e.name!=='AbortError')$('#file').click()}
+  return;
+ }
+ $('#file').click();
+};
 $('#file').onchange=e=>{const f=e.target.files[0];if(f)readFile(f);e.target.value=''};
 document.addEventListener('dragover',e=>{if([...e.dataTransfer.types].includes('Files'))e.preventDefault()});
 document.addEventListener('drop',e=>{const f=e.dataTransfer.files[0];if(f){e.preventDefault();readFile(f)}});
@@ -1091,7 +1130,8 @@ $('#split').onchange=e=>{ui.split=e.target.checked;prefsSave()};
 $('#mon').onchange=e=>{ui.mon=e.target.checked;prefsSave()};
 $('#flat').onchange=e=>{ui.flat=e.target.checked;prefsSave()};
 $('#bass').onchange=e=>{ui.bass=e.target.checked;prefsSave();blip(43);setTimeout(()=>blip(48),260)};
-function ask(q,p,yes,cb){$('#askQ').textContent=q;$('#askP').textContent=p;$('#askY').textContent=yes;const d=$('#ask');d.returnValue='';d.onclose=()=>{if(d.returnValue==='yes')cb()};d.showModal()}
+function choose(q,p,alt,yes){return new Promise(res=>{$('#askQ').textContent=q;$('#askP').textContent=p;$('#askY').textContent=yes;const A=$('#askA');A.hidden=!alt;A.textContent=alt||'';const d=$('#ask');d.returnValue='';d.onclose=()=>{A.hidden=true;res(d.returnValue||'no')};d.showModal()})}
+function ask(q,p,yes,cb){choose(q,p,null,yes).then(v=>{if(v==='yes')cb()})}
 function newSong(){
  const go=()=>{pushHist();song={...song,title:'',composer:ui.defComposer,voices:{R:[],L:[]}};ui.cur={R:0,L:0};ui.sel=null;ui.voice='R';syncControls();render();save();window.scrollTo({top:0,behavior:'smooth'});toast('新しい曲を始めたよ')};
  if(!song.voices.R.length&&!song.voices.L.length&&!song.title&&(!song.composer||song.composer===ui.defComposer)){if(song.composer!==ui.defComposer){song.composer=ui.defComposer;syncControls();save()}return toast('もう新しい曲になってるよ')}
@@ -1122,7 +1162,7 @@ function syncControls(){
  $$('[data-b]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.b===song.beats)));
  $('#keySel').value=song.key+':'+song.mode;$('#keyChip').textContent=keyName(song.key,song.mode)+(song.key?'（'+keyMark(song.key)+'）':'');
  if(document.activeElement!==$('#defComp'))$('#defComp').value=ui.defComposer;
- $('#bass').checked=ui.bass;
+ $('#bass').checked=ui.bass;syncDir();
  $('#grand').checked=song.grand;$('#split').checked=ui.split;$('#mon').checked=ui.mon;$('#flat').checked=ui.flat;
  $('#write').setAttribute('aria-pressed',String(ui.write));$('#write').textContent=ui.write?'書き込み ON':'書き込み OFF';
  $('#kb').classList.toggle('closed',!ui.kbOpen);$('#kbt').textContent=ui.kbOpen?'隠す':'出す';
@@ -1132,7 +1172,7 @@ let toastT=0;function toast(s){const t=$('#toast');t.textContent=s;t.style.botto
 
 /* ---------- keyboard shortcuts ---------- */
 document.addEventListener('keydown',e=>{
- if(e.target.closest&&e.target.closest('input,textarea,select,dialog'))return;
+ if(document.querySelector('dialog[open]')||(e.target.closest&&e.target.closest('input,textarea,select,dialog')))return;
  const k=e.key,mod=e.metaKey||e.ctrlKey;
  if(mod&&k.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo();return}
  if(mod&&k.toLowerCase()==='y'){e.preventDefault();redo();return}
